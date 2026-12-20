@@ -21,6 +21,11 @@ export default function AdminPage() {
           </Link>
         </li>
         <li>
+          <Link href="/admin/seasons" className="text-blue-600 hover:underline">
+            시즌관리
+          </Link>
+        </li>
+        <li>
           <Link href="/admin/attendance" className="text-blue-600 hover:underline">
             출석관리
           </Link>
