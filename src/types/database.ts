@@ -25,6 +25,9 @@ export type HoldColor =
 export type GradeValue = "5.9" | "10" | "11" | "12" | "13";
 export type GradeDetail = "a" | "b" | "c" | "d";
 
+export type RankType = "indoor" | "outdoor";
+export type SeasonHalf = "spring" | "winter";
+
 export type UserRole = "member" | "admin";
 
 export type ReservationStatus = "pending" | "confirmed";
@@ -181,6 +184,17 @@ export interface PhotoAlbumPost {
   updated_at: string;
 }
 
+export interface RankSeason {
+  id: string;
+  rank_type: RankType;
+  year: number;
+  half: SeasonHalf;
+  start_month: number;
+  end_month: number;
+  created_at: string;
+  updated_at: string;
+}
+
 // Supabase 제네릭 타입 (테이블명 매핑)
 export interface Database {
   public: {
@@ -199,6 +213,7 @@ export interface Database {
       notice_dispatches: { Row: NoticeDispatch; Insert: Omit<NoticeDispatch, "id" | "created_at">; Update: Partial<NoticeDispatch> };
       dispatch_passengers: { Row: DispatchPassenger; Insert: Omit<DispatchPassenger, "id" | "created_at">; Update: Partial<DispatchPassenger> };
       photo_album_posts: { Row: PhotoAlbumPost; Insert: Omit<PhotoAlbumPost, "id" | "created_at" | "updated_at">; Update: Partial<PhotoAlbumPost> };
+      rank_seasons: { Row: RankSeason; Insert: Omit<RankSeason, "id" | "created_at" | "updated_at">; Update: Partial<RankSeason> };
     };
   };
 }
@@ -249,3 +264,15 @@ export const GRADE_DETAILS: GradeDetail[] = ["a", "b", "c", "d"];
 export function formatGrade(gradeValue: GradeValue, gradeDetail: GradeDetail): string {
   return `${gradeValue}${gradeDetail}`;
 }
+
+export const RANK_TYPE_LABELS: Record<RankType, string> = {
+  indoor: "실내",
+  outdoor: "외벽",
+};
+
+export const SEASON_HALF_LABELS: Record<SeasonHalf, string> = {
+  spring: "상반기",
+  winter: "하반기",
+};
+
+export const SEASON_MONTHS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
