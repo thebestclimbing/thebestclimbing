@@ -16,7 +16,7 @@ export default function DeleteYearButton({
   const [loading, setLoading] = useState(false);
 
   async function handleDelete() {
-    if (!confirm(`${year}년 시즌(상반기/하반기)을 삭제할까요?`)) return;
+    if (!confirm(`${year}년 시즌(Summer/Winter)을 삭제할까요?`)) return;
     setLoading(true);
     const supabase = createClient();
     await supabase.from("rank_seasons").delete().in("id", seasonIds);

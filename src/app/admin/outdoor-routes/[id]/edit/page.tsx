@@ -33,10 +33,7 @@ export default async function AdminOutdoorRouteEditPage({
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">외벽문제 수정</h1>
       <OutdoorRouteEditForm route={route} />
       <p className="mt-6">
-        <Link
-          href="/admin/outdoor-routes"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
+        <Link href="/admin/outdoor-routes" className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]">
           목록으로
         </Link>
       </p>
