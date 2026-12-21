@@ -83,9 +83,7 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">암벽구분</label>
           <select value={wallType} onChange={(e) => setWallType(e.target.value as WallType)} className="input-base">
             {WALL_TYPES.map((w) => (
-              <option key={w} value={w}>
-                {WALL_TYPE_LABELS[w]}
-              </option>
+              <option key={w} value={w}>{WALL_TYPE_LABELS[w]}</option>
             ))}
           </select>
         </div>
@@ -93,9 +91,7 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">난이도(숫자)</label>
           <select value={gradeValue} onChange={(e) => setGradeValue(e.target.value as (typeof GRADE_VALUES)[number])} className="input-base">
             {GRADE_VALUES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
+              <option key={g} value={g}>{g}</option>
             ))}
           </select>
         </div>
@@ -137,11 +133,7 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
         >
           목록
         </Link>
-        <SubmitButton
-          loading={loading}
-          loadingLabel="저장 중..."
-          className="btn-primary disabled:pointer-events-none"
-        >
+        <SubmitButton loading={loading} loadingLabel="저장 중..." className="btn-primary disabled:pointer-events-none">
           저장
         </SubmitButton>
       </div>

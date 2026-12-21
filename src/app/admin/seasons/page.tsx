@@ -100,10 +100,26 @@ export default async function AdminSeasonsPage({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {spring && (
-                  <SeasonMonthRangeForm season={spring} sibling={winter} isActive={isActive(spring)} />
+                  <div className="flex flex-col gap-2">
+                    <SeasonMonthRangeForm season={spring} sibling={winter} isActive={isActive(spring)} />
+                    <Link
+                      href={`/admin/seasons/${spring.id}`}
+                      className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
+                    >
+                      문제 관리 →
+                    </Link>
+                  </div>
                 )}
                 {winter && (
-                  <SeasonMonthRangeForm season={winter} sibling={spring} isActive={isActive(winter)} />
+                  <div className="flex flex-col gap-2">
+                    <SeasonMonthRangeForm season={winter} sibling={spring} isActive={isActive(winter)} />
+                    <Link
+                      href={`/admin/seasons/${winter.id}`}
+                      className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
+                    >
+                      문제 관리 →
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>

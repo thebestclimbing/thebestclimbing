@@ -26,10 +26,10 @@ export default function SeasonMonthRangeForm({
     if (startMonth > endMonth) return "시작월은 끝월보다 늦을 수 없습니다.";
     if (!sibling) return null;
     if (season.half === "spring" && endMonth >= sibling.start_month) {
-      return `하반기(${sibling.start_month}월 시작)와 겹칩니다.`;
+      return `${SEASON_HALF_LABELS[sibling.half]}(${sibling.start_month}월 시작)와 겹칩니다.`;
     }
     if (season.half === "winter" && startMonth <= sibling.end_month) {
-      return `상반기(${sibling.end_month}월 종료)와 겹칩니다.`;
+      return `${SEASON_HALF_LABELS[sibling.half]}(${sibling.end_month}월 종료)와 겹칩니다.`;
     }
     return null;
   }

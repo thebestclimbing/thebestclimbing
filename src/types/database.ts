@@ -63,6 +63,7 @@ export interface OutdoorExerciseLog {
   id: string;
   profile_id: string;
   outdoor_route_id: string;
+  season_id: string;
   progress_clip_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -91,6 +92,7 @@ export interface ExerciseLog {
   id: string;
   profile_id: string;
   route_id: string;
+  season_id: string;
   progress_hold_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -195,6 +197,24 @@ export interface RankSeason {
   updated_at: string;
 }
 
+export interface RouteSeasonPoint {
+  id: string;
+  route_id: string;
+  season_id: string;
+  rank_point: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OutdoorRouteSeasonPoint {
+  id: string;
+  route_id: string;
+  season_id: string;
+  rank_point: number;
+  created_at: string;
+  updated_at: string;
+}
+
 // Supabase 제네릭 타입 (테이블명 매핑)
 export interface Database {
   public: {
@@ -202,8 +222,8 @@ export interface Database {
       profiles: { Row: Profile; Insert: Omit<Profile, "id" | "created_at" | "updated_at">; Update: Partial<Profile> };
       routes: { Row: Route; Insert: Omit<Route, "id" | "created_at" | "updated_at">; Update: Partial<Route> };
       outdoor_routes: { Row: OutdoorRoute; Insert: Omit<OutdoorRoute, "id" | "created_at" | "updated_at">; Update: Partial<OutdoorRoute> };
-      exercise_logs: { Row: ExerciseLog; Insert: Omit<ExerciseLog, "id" | "created_at" | "updated_at">; Update: Partial<ExerciseLog> };
-      outdoor_exercise_logs: { Row: OutdoorExerciseLog; Insert: Omit<OutdoorExerciseLog, "id" | "created_at" | "updated_at">; Update: Partial<OutdoorExerciseLog> };
+      exercise_logs: { Row: ExerciseLog; Insert: Omit<ExerciseLog, "id" | "created_at" | "updated_at" | "season_id"> & { season_id?: string }; Update: Partial<ExerciseLog> };
+      outdoor_exercise_logs: { Row: OutdoorExerciseLog; Insert: Omit<OutdoorExerciseLog, "id" | "created_at" | "updated_at" | "season_id"> & { season_id?: string }; Update: Partial<OutdoorExerciseLog> };
       attendances: { Row: Attendance; Insert: Omit<Attendance, "id" | "created_at">; Update: Partial<Attendance> };
       daily_reservations: { Row: DailyReservation; Insert: Omit<DailyReservation, "id" | "created_at" | "updated_at">; Update: Partial<DailyReservation> };
       free_board_posts: { Row: FreeBoardPost; Insert: Omit<FreeBoardPost, "id" | "created_at" | "updated_at">; Update: Partial<FreeBoardPost> };
@@ -214,6 +234,8 @@ export interface Database {
       dispatch_passengers: { Row: DispatchPassenger; Insert: Omit<DispatchPassenger, "id" | "created_at">; Update: Partial<DispatchPassenger> };
       photo_album_posts: { Row: PhotoAlbumPost; Insert: Omit<PhotoAlbumPost, "id" | "created_at" | "updated_at">; Update: Partial<PhotoAlbumPost> };
       rank_seasons: { Row: RankSeason; Insert: Omit<RankSeason, "id" | "created_at" | "updated_at">; Update: Partial<RankSeason> };
+      route_season_points: { Row: RouteSeasonPoint; Insert: Omit<RouteSeasonPoint, "id" | "created_at" | "updated_at">; Update: Partial<RouteSeasonPoint> };
+      outdoor_route_season_points: { Row: OutdoorRouteSeasonPoint; Insert: Omit<OutdoorRouteSeasonPoint, "id" | "created_at" | "updated_at">; Update: Partial<OutdoorRouteSeasonPoint> };
     };
   };
 }
@@ -271,8 +293,8 @@ export const RANK_TYPE_LABELS: Record<RankType, string> = {
 };
 
 export const SEASON_HALF_LABELS: Record<SeasonHalf, string> = {
-  spring: "상반기",
-  winter: "하반기",
+  spring: "Summer",
+  winter: "Winter",
 };
 
 export const SEASON_MONTHS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
