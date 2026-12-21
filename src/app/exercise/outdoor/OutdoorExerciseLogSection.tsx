@@ -18,6 +18,7 @@ interface OutdoorRouteRow {
 
 interface LogItem {
   id: string;
+  season_id: string | null;
   progress_clip_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -51,14 +52,14 @@ export default function OutdoorExerciseLogSection({
   routes,
   completedRouteIds,
   logs,
-  completedRouteIdToDate,
+  completedRouteSeasonDates,
   children,
 }: {
   profileId: string;
   routes: OutdoorRouteRow[];
   completedRouteIds: string[];
   logs: LogItem[];
-  completedRouteIdToDate: Record<string, string>;
+  completedRouteSeasonDates: Record<string, string>;
   children?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -72,6 +73,7 @@ export default function OutdoorExerciseLogSection({
   function handleInsert(payload: OutdoorLogInsertPayload) {
     const optimisticLog: LogItem = {
       id: `optimistic-${Date.now()}`,
+      season_id: null,
       progress_clip_count: payload.progress_clip_count,
       attempt_count: payload.attempt_count,
       is_completed: false,
@@ -112,7 +114,7 @@ export default function OutdoorExerciseLogSection({
         <OutdoorExerciseLogList
           logs={optimisticLogs}
           profileId={profileId}
-          completedRouteIdToDate={completedRouteIdToDate}
+          completedRouteSeasonDates={completedRouteSeasonDates}
         />
       </section>
     </>

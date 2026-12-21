@@ -13,6 +13,7 @@ function addDaysIso(baseIso: string, days: number): string {
 
 export type MemberLogItem = {
   id: string;
+  season_id: string | null;
   progress_hold_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -35,7 +36,7 @@ export type WeekDatum = { date: string; dayLabel: string; shortDate: string; hol
 export type WeekSummary = { label: string; rangeLabel: string; data: WeekDatum[] };
 
 export type MemberExerciseData =
-  | { ok: true; profile: { id: string; name: string }; totalHolds: number; averageHolds: number; maxDailyHolds: number; routeCount: number; attendanceCount: number; weekSummaries: WeekSummary[]; logs: MemberLogItem[]; completedRouteIdToDate: Record<string, string> }
+  | { ok: true; profile: { id: string; name: string }; totalHolds: number; averageHolds: number; maxDailyHolds: number; routeCount: number; attendanceCount: number; weekSummaries: WeekSummary[]; logs: MemberLogItem[]; completedRouteSeasonDates: Record<string, string> }
   | { ok: false; error: string };
 
 export async function getMemberExerciseData(profileId: string): Promise<MemberExerciseData> {
@@ -59,7 +60,7 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
     supabase
       .from("exercise_logs")
       .select(
-        "id, progress_hold_count, attempt_count, is_completed, completion_requested, is_round_trip, round_trip_count, logged_at, memo, route:routes(id, wall_type, grade_value, grade_detail, name, hold_count)"
+        "id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, is_round_trip, round_trip_count, logged_at, memo, route:routes(id, wall_type, grade_value, grade_detail, name, hold_count)"
       )
       .eq("profile_id", profileId)
       .order("logged_at", { ascending: false })
@@ -128,12 +129,12 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
     };
   });
 
-  const completedRouteIdToDate: Record<string, string> = {};
+  const completedRouteSeasonDates: Record<string, string> = {};
   for (const l of logs) {
     if (!l.is_completed) continue;
-    const id = l.route.id;
+    const key = `${l.route.id}__${l.season_id}`;
     const date = l.logged_at;
-    if (!(id in completedRouteIdToDate) || date < completedRouteIdToDate[id]) completedRouteIdToDate[id] = date;
+    if (!(key in completedRouteSeasonDates) || date < completedRouteSeasonDates[key]) completedRouteSeasonDates[key] = date;
   }
 
   return {
@@ -146,6 +147,6 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
     attendanceCount,
     weekSummaries,
     logs,
-    completedRouteIdToDate,
+    completedRouteSeasonDates,
   };
 }

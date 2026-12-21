@@ -17,6 +17,7 @@ export default async function ExercisePage() {
     .select(
       `
       id,
+      season_id,
       progress_hold_count,
       attempt_count,
       is_completed,
@@ -33,6 +34,7 @@ export default async function ExercisePage() {
 
   type LogItem = {
     id: string;
+    season_id: string | null;
     progress_hold_count: number;
     attempt_count: number;
     is_completed: boolean;
@@ -165,14 +167,26 @@ export default async function ExercisePage() {
     return { label, rangeLabel, data };
   });
 
-  // 루트별 완등 인증일 (가장 이른 완등일 1건) — 이 날짜 이후 기록에만 '완등 인증됨' 표시
-  const completedRouteIdToDate: Record<string, string> = {};
+  // 현재 활성 실내 시즌 (오늘 날짜 기준)
+  const { data: indoorSeasons } = await supabase
+    .from("rank_seasons")
+    .select("id, year, start_month, end_month")
+    .eq("rank_type", "indoor");
+  const todayDate = new Date();
+  const todayYear = todayDate.getFullYear();
+  const todayMonth = todayDate.getMonth() + 1;
+  const currentSeasonId = (indoorSeasons ?? []).find(
+    (s) => s.year === todayYear && todayMonth >= s.start_month && todayMonth <= s.end_month
+  )?.id;
+
+  // 루트+시즌별 완등 인증일 (가장 이른 완등일 1건) — 같은 시즌 내에서 이 날짜 이후 기록에만 '완등 인증됨' 표시
+  const completedRouteSeasonDates: Record<string, string> = {};
   for (const l of logs) {
     if (!l.is_completed) continue;
-    const id = l.route.id;
+    const key = `${l.route.id}__${l.season_id}`;
     const date = l.logged_at;
-    if (!(id in completedRouteIdToDate) || date < completedRouteIdToDate[id]) {
-      completedRouteIdToDate[id] = date;
+    if (!(key in completedRouteSeasonDates) || date < completedRouteSeasonDates[key]) {
+      completedRouteSeasonDates[key] = date;
     }
   }
 
@@ -181,10 +195,16 @@ export default async function ExercisePage() {
       <ExerciseLogSection
         profileId={user.id}
         routes={routes ?? []}
-        completedRouteIds={Array.from(new Set(logs.filter((l) => l.is_completed).map((l) => l.route.id)))}
+        completedRouteIds={Array.from(
+          new Set(
+            logs
+              .filter((l) => l.is_completed && l.season_id === currentSeasonId)
+              .map((l) => l.route.id)
+          )
+        )}
         eventRouteIds={eventRouteIds}
         logs={logs}
-        completedRouteIdToDate={completedRouteIdToDate}
+        completedRouteSeasonDates={completedRouteSeasonDates}
       >
         <section className="mt-8 lg:mt-10">
           <ExerciseMonthStats

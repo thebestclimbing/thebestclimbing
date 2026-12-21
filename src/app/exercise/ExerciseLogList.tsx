@@ -10,6 +10,7 @@ import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 interface LogItem {
   id: string;
+  season_id: string | null;
   progress_hold_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -31,13 +32,13 @@ interface LogItem {
 export default function ExerciseLogList({
   logs,
   profileId,
-  completedRouteIdToDate = {},
+  completedRouteSeasonDates = {},
   readOnly = false,
 }: {
   logs: LogItem[];
   profileId: string;
-  /** 루트별 완등 인증일 — 이 날짜 이후 기록에만 '완등 인증됨' 표시 */
-  completedRouteIdToDate?: Record<string, string>;
+  /** `${route_id}__${season_id}`별 완등 인증일 — 같은 시즌 내에서 이 날짜 이후 기록에만 '완등 인증됨' 표시 */
+  completedRouteSeasonDates?: Record<string, string>;
   /** true면 메모·완등인증 버튼 숨김 (다른 회원 조회 시) */
   readOnly?: boolean;
 }) {
@@ -146,7 +147,7 @@ export default function ExerciseLogList({
             WALL_TYPE_LABELS[log.route.wall_type as keyof typeof WALL_TYPE_LABELS] ??
             log.route.wall_type;
           const grade = formatGrade(log.route.grade_value, log.route.grade_detail);
-          const certDate = completedRouteIdToDate[log.route.id];
+          const certDate = completedRouteSeasonDates[`${log.route.id}__${log.season_id}`];
           const showCompletedBadge =
             log.is_completed || (!!certDate && log.logged_at >= certDate);
           const completedCertDate = showCompletedBadge
