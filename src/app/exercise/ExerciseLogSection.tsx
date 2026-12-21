@@ -17,6 +17,7 @@ interface RouteRow {
 
 interface LogItem {
   id: string;
+  season_id: string | null;
   progress_hold_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -50,7 +51,7 @@ export default function ExerciseLogSection({
   completedRouteIds,
   eventRouteIds,
   logs,
-  completedRouteIdToDate,
+  completedRouteSeasonDates,
   children,
 }: {
   profileId: string;
@@ -58,7 +59,7 @@ export default function ExerciseLogSection({
   completedRouteIds: string[];
   eventRouteIds: string[];
   logs: LogItem[];
-  completedRouteIdToDate: Record<string, string>;
+  completedRouteSeasonDates: Record<string, string>;
   children?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -72,6 +73,7 @@ export default function ExerciseLogSection({
   function handleInsert(payload: LogInsertPayload) {
     const optimisticLog: LogItem = {
       id: `optimistic-${Date.now()}`,
+      season_id: null,
       progress_hold_count: payload.progress_hold_count,
       attempt_count: payload.attempt_count,
       is_completed: false,
@@ -112,7 +114,7 @@ export default function ExerciseLogSection({
         <ExerciseLogList
           logs={optimisticLogs}
           profileId={profileId}
-          completedRouteIdToDate={completedRouteIdToDate}
+          completedRouteSeasonDates={completedRouteSeasonDates}
         />
       </section>
     </>

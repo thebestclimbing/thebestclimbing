@@ -138,7 +138,7 @@ export function MemberExerciseView({ profiles }: { profiles: Profile[] }) {
             <ExerciseLogList
               logs={data.logs}
               profileId={data.profile.id}
-              completedRouteIdToDate={data.completedRouteIdToDate}
+              completedRouteSeasonDates={data.completedRouteSeasonDates}
               readOnly
             />
           </section>
