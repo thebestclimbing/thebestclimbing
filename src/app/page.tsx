@@ -6,6 +6,8 @@ import { HomeMotion } from "@/components/HomeMotion";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import type { CompleterDisplay } from "@/lib/completers";
 import { formatDateKST } from "@/lib/date";
+import { SEASON_HALF_LABELS } from "@/types/database";
+import type { SeasonHalf } from "@/types/database";
 
 const SWIPE_THRESHOLD = 50;
 
@@ -82,6 +84,7 @@ export default function Home() {
   const [loadingNotice, setLoadingNotice] = useState(true);
   const [rankPointLeaders, setRankPointLeaders] = useState<{ rank: number; name: string; point: number }[]>([]);
   const [loadingRankPoint, setLoadingRankPoint] = useState(true);
+  const [currentSeasonLabel, setCurrentSeasonLabel] = useState<string | null>(null);
   const [outdoorRankPointLeaders, setOutdoorRankPointLeaders] = useState<{ rank: number; name: string; point: number }[]>([]);
   const [loadingOutdoorRankPoint, setLoadingOutdoorRankPoint] = useState(true);
   type ActiveEvent = { id: string; title: string; prize_description: string; start_date: string; end_date: string };
@@ -225,7 +228,11 @@ export default function Home() {
     fetch("/api/rank-point-leaders")
       .then((res) => (res.ok ? res.json() : { leaders: [] }))
       .then((data) => {
-        if (!cancelled && Array.isArray(data?.leaders)) setRankPointLeaders(data.leaders);
+        if (cancelled) return;
+        if (Array.isArray(data?.leaders)) setRankPointLeaders(data.leaders);
+        if (data?.seasonYear && data?.seasonHalf) {
+          setCurrentSeasonLabel(`${data.seasonYear} ${SEASON_HALF_LABELS[data.seasonHalf as SeasonHalf]}`);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -295,20 +302,13 @@ export default function Home() {
             </div>
           </section>
 
-          {/* BestShop 배너 */}
-          <Link
-            href="/shop"
-            className="order-first sm:order-last flex items-center justify-between rounded-2xl border border-emerald-700 bg-gradient-to-r from-emerald-900 to-slate-800 px-4 py-3 transition hover:border-emerald-500 hover:from-emerald-800"
-          >
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-bold text-white">BestShop</p>
-                <span className="rounded-full bg-emerald-700 px-1.5 py-0.5 text-xs text-emerald-200">베타테스트중</span>
-              </div>
-              <p className="text-xs text-slate-300">클라이밍 장비 & 회원 마켓</p>
-            </div>
-            <span className="text-sm font-medium text-emerald-300">바로가기 →</span>
-          </Link>
+          {/* 시즌 배너 */}
+          <div className="order-first flex flex-col justify-center rounded-2xl border border-[var(--primary)]/40 bg-gradient-to-r from-[var(--primary)]/15 to-transparent px-4 py-3">
+            <p className="text-sm font-bold text-[var(--chalk)]">{currentSeasonLabel ?? "시즌"}</p>
+            <p className="text-xs text-[var(--chalk-muted)]">
+              {currentSeasonLabel ? `현재 ${currentSeasonLabel} 시즌 진행중입니다` : "시즌 정보를 불러오는 중입니다"}
+            </p>
+          </div>
         </div>
 
         <div className="mb-6 md:grid md:grid-cols-2 md:gap-6">
