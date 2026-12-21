@@ -132,6 +132,7 @@ const ADMIN_LINKS = [
   { href: "/admin/notices", label: "공지관리" },
   { href: "/admin/events", label: "이벤트관리" },
   { href: "/admin/board", label: "게시판관리" },
+  { href: "/admin/seasons", label: "시즌관리" },
 ] as const;
 
 const RANK_LINKS = [
