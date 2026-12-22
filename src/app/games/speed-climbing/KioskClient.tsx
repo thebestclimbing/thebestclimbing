@@ -15,6 +15,7 @@ function randomRoomCode(): string {
 
 export default function KioskClient() {
   const [bridgeReady, setBridgeReady] = useState(false);
+  const [showGreeting, setShowGreeting] = useState(true);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
@@ -146,6 +147,56 @@ export default function KioskClient() {
 
   return (
     <>
+      {showGreeting && (
+        <div
+          onClick={() => setShowGreeting(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(26,15,8,.72)",
+            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "var(--cream)",
+              border: "6px solid var(--ink)",
+              borderRadius: 28,
+              boxShadow: "0 10px 0 rgba(74,42,20,.55), inset 0 -8px 0 #efdfc4",
+              padding: "40px 56px",
+              textAlign: "center",
+              maxWidth: "80vw",
+            }}
+          >
+            <p style={{ fontSize: 40, lineHeight: 1.4, color: "var(--ink)" }}>
+              <span style={{ color: "var(--o)" }}>변혜빈</span> 등반이나 해라!!
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowGreeting(false)}
+              style={{
+                marginTop: 24,
+                border: "5px solid var(--ink)",
+                borderRadius: 22,
+                background: "var(--o)",
+                color: "#fff",
+                font: "inherit",
+                fontSize: 26,
+                padding: "10px 40px",
+                boxShadow: "0 7px 0 rgba(0,0,0,.35)",
+                cursor: "pointer",
+              }}
+            >
+              확인
+            </button>
+          </div>
+        </div>
+      )}
       <div id="stage" className="lobby">
         <canvas id="cv" width={1920} height={1080} />
         <div id="lobby">
