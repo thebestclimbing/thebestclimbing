@@ -35,20 +35,24 @@ export default function SeasonYearCard({
     <div className="flex flex-col gap-4">
       <div className="flex justify-center gap-6">
         {spring && (
-          <SeasonEmblem
-            season={spring}
-            isActive={isActiveSpring}
-            isExpanded={effectiveExpanded === "spring"}
-            onClick={() => toggle("spring")}
-          />
+          <div className="card flex items-center justify-center rounded-2xl p-4">
+            <SeasonEmblem
+              season={spring}
+              isActive={isActiveSpring}
+              isExpanded={effectiveExpanded === "spring"}
+              onClick={() => toggle("spring")}
+            />
+          </div>
         )}
         {winter && (
-          <SeasonEmblem
-            season={winter}
-            isActive={isActiveWinter}
-            isExpanded={effectiveExpanded === "winter"}
-            onClick={() => toggle("winter")}
-          />
+          <div className="card flex items-center justify-center rounded-2xl p-4">
+            <SeasonEmblem
+              season={winter}
+              isActive={isActiveWinter}
+              isExpanded={effectiveExpanded === "winter"}
+              onClick={() => toggle("winter")}
+            />
+          </div>
         )}
       </div>
       {expandedSeason && (
