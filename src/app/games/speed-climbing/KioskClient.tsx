@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Script from "next/script";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -90,7 +89,7 @@ export default function KioskClient({
     const padChangeCbs: ((slot: 1 | 2, info: ScHostPadInfo | null) => void)[] = [];
     const inputCbs: ((slot: 1 | 2, down: boolean) => void)[] = [];
     const startCbs: (() => void)[] = [];
-    let roomCode = randomRoomCode();
+    const roomCode = randomRoomCode();
 
     function slotOf(profileId: string): 1 | 2 | null {
       if (seatOwner[1] === profileId) return 1;
@@ -186,18 +185,14 @@ export default function KioskClient({
         sendTo(slot, { t: "st", ...stat });
       },
       async endRound(resultsBySlot) {
+        // 방 코드를 바꾸거나 폰 연결을 끊지 않는다 — 라운드가 끝나도 같은 폰이 QR을
+        // 다시 찍을 필요 없이 이어서 플레이할 수 있어야 한다. game.js의 toLobby()가
+        // 로비로 돌아가면서 pushModes()를 호출해 이 채널로 'lobby' 모드를 다시 보내므로
+        // 폰은 자연스럽게 로비 화면(시작 버튼)으로 복귀한다.
         for (const slot of [1, 2] as const) {
           if (!seatOwner[slot]) continue;
           sendTo(slot, { t: "signed_out", result: (resultsBySlot as Record<string, unknown>)[slot] ?? null });
         }
-        seatOwner[1] = null;
-        seatOwner[2] = null;
-        seatInfo[1] = null;
-        seatInfo[2] = null;
-        const oldChannel = channelRef.current;
-        roomCode = randomRoomCode();
-        openChannel(roomCode);
-        if (oldChannel) await supabase.removeChannel(oldChannel);
       },
       padProfile(slot) {
         return seatInfo[slot]?.profileId ?? null;
@@ -298,7 +293,7 @@ export default function KioskClient({
         </div>
       )}
       {!solo && (
-        <Link
+        <a
           href="/games/speed-climbing/solo"
           style={{
             position: "fixed",
@@ -320,7 +315,7 @@ export default function KioskClient({
           }}
         >
           QR 없이 혼자 하기 →
-        </Link>
+        </a>
       )}
       <div id="stage" className="lobby">
         <canvas id="cv" width={1920} height={1080} />

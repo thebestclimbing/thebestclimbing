@@ -329,13 +329,13 @@ export default function PadClient({
         {screen === "result" && (
           <section className="scr on" id="s-result">
             <div className="card res" id="resCard" dangerouslySetInnerHTML={{ __html: resultHtml }} />
-            <p style={{ color: "#fff" }}>다음 판은 큰 화면의 QR을 찍어 주세요</p>
+            <p style={{ color: "#fff" }}>큰 화면이 로비로 돌아가면 이 화면도 자동으로 바뀌어요</p>
           </section>
         )}
         {screen === "out" && (
           <section className="scr on" id="s-out">
             <h2>참가 종료</h2>
-            <p style={{ color: "#fff" }}>다음 판은 큰 화면의 QR을 찍어 주세요</p>
+            <p style={{ color: "#fff" }}>큰 화면이 로비로 돌아가면 이 화면도 자동으로 바뀌어요</p>
           </section>
         )}
       </main>
