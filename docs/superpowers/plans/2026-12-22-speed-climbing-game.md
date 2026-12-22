@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `/Users/han/Downloads/스피드 클라이밍` 폴더의 로컬 파이썬+정적 HTML 게임을 `/games/speed-climbing`(키오스크 큰 화면) + `/games/speed-climbing/pad`(휴대폰 컨트롤러) 두 페이지로 이식한다. 게임 로직(`game.js`)·연출(`bgm.js`)은 그대로 재사용하고, 서버 역할(WebSocket 중계, 기록 저장)만 Supabase Realtime + Supabase 테이블로 교체한다.
+**Goal:** `/Users/han/Downloads/스피드 클라이밍 2` 폴더의 로컬 파이썬+정적 HTML 게임(**스피드·마라톤·루트 파인딩 3개 모드**, PC 키보드 조작은 완전히 제거되고 폰으로만 조작하는 최신 버전)을 `/games/speed-climbing`(키오스크 큰 화면) + `/games/speed-climbing/pad`(휴대폰 컨트롤러) 두 페이지로 이식한다. 게임 로직(`game.js`)·연출(`bgm.js`)은 그대로 재사용하고, 서버 역할(WebSocket 중계, 기록 저장)만 Supabase Realtime + Supabase 테이블로 교체한다.
 
-**Architecture:** 원본의 Python `Hub`(WebSocket 중계 서버)를 **Supabase Realtime Broadcast + Presence**로 대체한다. 키오스크(`KioskClient.tsx`)와 폰(`PadClient.tsx`)은 각각 `window.SC_HOST` / `window.SC_PAD`라는 브릿지 객체를 전역에 설치하고, 원본 `game.js`는 **딱 두 군데만 패치**해서(WebSocket 연결부, QR URL 생성부) 이 브릿지를 쓰도록 한다. 그 외 `game.js`의 680여 줄 게임 로직(물리·판정·그리기·사운드)은 **한 글자도 바꾸지 않고 그대로** 포팅한다. 기록 저장은 원본의 로컬 CSV/JSONL(`records.py`) 대신 Supabase 테이블 + 로그인 회원 `profile_id` 연계로 교체한다.
+**Architecture:** 원본의 Python `Hub`(WebSocket 중계 서버)를 **Supabase Realtime Broadcast + Presence**로 대체한다. 키오스크(`KioskClient.tsx`)와 폰(`PadClient.tsx`)은 각각 `window.SC_HOST` / `window.SC_PAD`라는 브릿지 객체를 전역에 설치하고, 원본 `game.js`는 **딱 두 군데(WebSocket 연결부, QR URL 생성부) + 모드별 API 경로 3줄 + profileId 주입 1줄만** 패치해서 이 브릿지를 쓰도록 한다. 그 외 `game.js`의 880여 줄 게임 로직(3개 모드의 물리·판정·그리기·사운드)은 **한 글자도 바꾸지 않고 그대로** 포팅한다. 기록 저장은 원본의 로컬 CSV/JSONL(모드별 폴더, `records.py`) 대신 Supabase 테이블 하나(`game_mode` 컬럼으로 구분) + 로그인 회원 `profile_id` 연계로 교체한다. 기록 조회/저장(`fetch('/api/...')`)은 원래도 일반 HTTP였기 때문에 브릿지를 거치지 않고 **그대로 우리 Next.js API 라우트를 호출**하게만 경로를 바꾼다 — WebSocket(실시간 중계)만 브릿지가 필요하다.
 
 **Tech Stack:** Next.js App Router (Server Component 페이지 + Client Component 브릿지), `@supabase/supabase-js` Realtime(Broadcast/Presence), Supabase Postgres, `next/script`. 이 프로젝트에는 자동화 테스트 러너가 없으므로 검증은 `npm run lint`/`npm run build` + 두 개의 브라우저 창(키오스크 탭 + 폰 역할 탭 2개)으로 수동 확인한다.
 
 **참고 스펙:** `docs/superpowers/specs/2026-12-22-speed-climbing-game-design.md`
 
-**원본 게임 파일 위치:** `/Users/han/Downloads/스피드 클라이밍` — 이 플랜의 모든 "원본"은 이 폴더 기준이다.
+**원본 게임 파일 위치:** `/Users/han/Downloads/스피드 클라이밍 2` — 이 플랜의 모든 "원본"은 이 폴더 기준이다.
 
 ---
 
@@ -29,10 +29,11 @@ interface ScHost {
   sendFx(slot: 1 | 2, k: string): void;
   sendStat(slot: 1 | 2, stat: Record<string, unknown>): void;
   endRound(resultsBySlot: Record<string, unknown>): Promise<void>;
-  submitResults(payload: unknown): Promise<unknown>;
-  loadLeaderboard(): Promise<unknown>;
+  padProfile(slot: 1 | 2): string | null; // 저장 시 profileId를 넣기 위한 조회용
 }
 ```
+
+**참고:** 원본도 기록 조회/저장(`fetch('/api/records...')`)은 WebSocket이 아니라 **일반 HTTP**였다. 그래서 이 부분은 브릿지로 감쌀 필요가 없다 — `game.js`의 `fetch` 호출이 가리키는 URL 문자열만 우리 Next.js API 라우트로 바꾸면 그대로 동작한다 (Task 4 Step 4 참고). `window.SC_HOST`가 다루는 건 WebSocket으로 하던 것(좌석 배정·입력 중계)과, 기록 저장 시 각 자리의 `profileId`를 알아내는 것(`padProfile`)뿐이다.
 
 ### `window.SC_PAD` (폰 쪽, `PadClient.tsx`가 설치)
 
@@ -67,20 +68,23 @@ interface ScPad {
 CREATE TABLE speed_climbing_plays (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  mode SMALLINT NOT NULL CHECK (mode IN (1, 2)),
+  game_mode TEXT NOT NULL CHECK (game_mode IN ('speed', 'marathon', 'route')),
+  mode SMALLINT NOT NULL CHECK (mode IN (1, 2)), -- 혼자(1)/둘이(2), game_mode와는 다른 축
   round_result TEXT NOT NULL CHECK (round_result IN ('done', 'quit')),
-  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
-  time_sec NUMERIC,
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE, -- 마라톤에서는 쓰지 않음(항상 FALSE)
+  time_sec NUMERIC, -- 스피드/루트 파인딩: 완등 기록(초) · 마라톤: 버틴 시간(초)
   height_m NUMERIC NOT NULL DEFAULT 0,
-  split5_sec NUMERIC,
-  split10_sec NUMERIC,
+  split5_sec NUMERIC, -- 스피드만
+  split10_sec NUMERIC, -- 스피드만
   perfect_count INTEGER NOT NULL DEFAULT 0,
   good_count INTEGER NOT NULL DEFAULT 0,
-  miss_count INTEGER NOT NULL DEFAULT 0,
-  falls_count INTEGER NOT NULL DEFAULT 0,
+  miss_count INTEGER NOT NULL DEFAULT 0, -- 마라톤은 쓰지 않음
+  falls_count INTEGER NOT NULL DEFAULT 0, -- 마라톤은 쓰지 않음
   max_combo INTEGER NOT NULL DEFAULT 0,
   flow_count INTEGER NOT NULL DEFAULT 0,
-  false_start BOOLEAN NOT NULL DEFAULT FALSE,
+  false_start BOOLEAN NOT NULL DEFAULT FALSE, -- 마라톤은 쓰지 않음
+  grabs_count INTEGER, -- 마라톤·루트 파인딩: 잡은 홀드 수
+  best_hops INTEGER, -- 루트 파인딩: 가장 빠른 길의 홀드 수
   played_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -225,11 +229,11 @@ Expected: 에러 없음
 
 ```bash
 mkdir -p "public/games/speed-climbing"
-cp -r "/Users/han/Downloads/스피드 클라이밍/public/art" "public/games/speed-climbing/art"
-cp -r "/Users/han/Downloads/스피드 클라이밍/public/fonts" "public/games/speed-climbing/fonts"
+cp -r "/Users/han/Downloads/스피드 클라이밍 2/public/art" "public/games/speed-climbing/art"
+cp -r "/Users/han/Downloads/스피드 클라이밍 2/public/fonts" "public/games/speed-climbing/fonts"
 mkdir -p "public/games/speed-climbing/vendor"
-cp "/Users/han/Downloads/스피드 클라이밍/public/vendor/qrcode.js" "public/games/speed-climbing/vendor/qrcode.js"
-cp "/Users/han/Downloads/스피드 클라이밍/public/bgm.js" "public/games/speed-climbing/bgm.js"
+cp "/Users/han/Downloads/스피드 클라이밍 2/public/vendor/qrcode.js" "public/games/speed-climbing/vendor/qrcode.js"
+cp "/Users/han/Downloads/스피드 클라이밍 2/public/bgm.js" "public/games/speed-climbing/bgm.js"
 ```
 
 - [ ] **Step 2: 복사 결과 확인**
@@ -254,7 +258,7 @@ git commit -m "feat: 스피드 클라이밍 게임 에셋(아트·폰트·QR라�
 - [ ] **Step 1: 원본 그대로 복사**
 
 ```bash
-cp "/Users/han/Downloads/스피드 클라이밍/public/game.js" "public/games/speed-climbing/game.js"
+cp "/Users/han/Downloads/스피드 클라이밍 2/public/game.js" "public/games/speed-climbing/game.js"
 ```
 
 - [ ] **Step 2: 접속부 패치**
@@ -263,7 +267,7 @@ cp "/Users/han/Downloads/스피드 클라이밍/public/game.js" "public/games/sp
 
 ```js
 /* ================= 접속 ================= */
-let ws=null;const pads={1:false,2:false},names={1:'',2:''};let kb2=false;
+let ws=null;const pads={1:false,2:false},names={1:'',2:''};
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 function connect(){
  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?role=host')}catch(e){return}
@@ -288,7 +292,7 @@ function pushModes(){for(const p of [1,2])if(pads[p])send({to:p,...padMode(p)})}
 
 ```js
 /* ================= 접속 (Supabase Realtime 브릿지로 교체) ================= */
-const pads={1:false,2:false},names={1:'',2:''};let kb2=false;
+const pads={1:false,2:false},names={1:'',2:''};
 function send(o){
  const H=window.SC_HOST;if(!H)return;
  if(o.t==='fx')H.sendFx(o.to,o.k);
@@ -332,44 +336,50 @@ async function setupQR(){
 }
 ```
 
-- [ ] **Step 4: 기록 불러오기/저장 부분 패치**
+- [ ] **Step 4: 모드별 기록 API 경로 패치**
+
+원본의 기록 조회/저장(`mkRec(url)`)은 WebSocket이 아니라 **일반 `fetch`**라서 브릿지가 필요 없다 — 모드마다 다른 URL로 요청을 보내는 `MODES` 객체의 `api` 문자열 3개만 우리 쪽 라우트로 바꾸면 된다. 파일 위쪽(30~33번째 줄 근처)에서:
 
 ```js
-const REC=(()=>{let S=null;
- async function load(){try{const r=await fetch('/api/records',{cache:'no-store'});if(r.ok){S=await r.json();renderRank()}}catch(e){}return S}
- async function save(o){try{const r=await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});if(r.ok){S=await r.json();return S}}catch(e){}return null}
- return{load,save,get data(){return S}}})();
+const MODES={
+ speed:{name:'스피드',sub:'15m 루트를 누가 더 빨리?',api:'/api/records'},
+ marathon:{name:'마라톤',sub:'한 번 실수하면 끝! 높이+시간 점수',api:'/api/records_marathon'},
+ route:{name:'루트 파인딩',sub:'갈래길 홀드에서 가장 빠른 길 찾기',api:'/api/records_route'}
+};
 ```
 
 →
 
 ```js
-const REC=(()=>{let S=null;
- async function load(){try{S=await window.SC_HOST.loadLeaderboard();renderRank()}catch(e){}return S}
- async function save(o){try{S=await window.SC_HOST.submitResults(o);return S}catch(e){}return null}
- return{load,save,get data(){return S}}})();
+const MODES={
+ speed:{name:'스피드',sub:'15m 루트를 누가 더 빨리?',api:'/api/speed-climbing/records?mode=speed'},
+ marathon:{name:'마라톤',sub:'한 번 실수하면 끝! 높이+시간 점수',api:'/api/speed-climbing/records?mode=marathon'},
+ route:{name:'루트 파인딩',sub:'갈래길 홀드에서 가장 빠른 길 찾기',api:'/api/speed-climbing/records?mode=route'}
+};
 ```
+
+`mkRec(url)`/`RECS`/`REC` 함수 본체는 **한 글자도 건드리지 않는다** — 여전히 똑같이 `fetch(url, ...)`를 할 뿐이고, 그 URL이 이제 우리 Next.js API를 가리킬 뿐이다.
 
 - [ ] **Step 5: 플레이어에 `profileId` 싣기**
 
-`saveRecord()` 함수 안의 `players: ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,score:scoreOf(pl),...}))` 부분을 찾는다:
+`saveRecord()` 함수 안의 `R_.save({mode:G.n,result,dur:...,players:ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,score:scoreOf(pl),...}))` 부분을 찾는다:
 
 ```js
- return REC.save({mode:G.n,result,dur:Math.min(TMAX,gameT()),players:ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,score:scoreOf(pl),
+ return R_.save({mode:G.n,result,dur:mara?gameT():Math.min(TMAX,gameT()),players:ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,score:scoreOf(pl),
 ```
 
 →
 
 ```js
- return REC.save({mode:G.n,result,dur:Math.min(TMAX,gameT()),players:ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,profileId:(window.SC_HOST.padProfile&&window.SC_HOST.padProfile(pl.p))||null,score:scoreOf(pl),
+ return R_.save({mode:G.n,result,dur:mara?gameT():Math.min(TMAX,gameT()),players:ps.map(pl=>({p:pl.p,npc:pl.npc,name:pl.name,profileId:(window.SC_HOST.padProfile&&window.SC_HOST.padProfile(pl.p))||null,score:scoreOf(pl),
 ```
 
-그리고 `KioskClient.tsx`(Task 6)의 `onPadChange` 콜백에서 저장해 둔 `seatInfo`를 조회할 수 있도록, `window.SC_HOST`에 `padProfile(slot)` 메서드를 하나 추가해야 한다 — Task 6의 Step 1에 포함되어 있다.
+`window.SC_HOST`의 `padProfile(slot)` 메서드는 Task 6에서 `KioskClient.tsx`에 같이 구현한다.
 
 - [ ] **Step 6: diff 확인**
 
-Run: `diff "/Users/han/Downloads/스피드 클라이밍/public/game.js" public/games/speed-climbing/game.js`
-Expected: 위 5곳(접속부, QR부, REC부, profileId 1줄)만 다르게 나와야 한다. 다른 줄이 바뀌어 있다면 실수로 수정된 것이니 원복한다.
+Run: `diff "/Users/han/Downloads/스피드 클라이밍 2/public/game.js" public/games/speed-climbing/game.js`
+Expected: 위 4곳(접속부 블록, QR부, `MODES.api` 3줄, profileId 1줄)만 다르게 나와야 한다. 다른 줄이 바뀌어 있다면 실수로 수정된 것이니 원복한다.
 
 - [ ] **Step 7: 커밋**
 
@@ -385,7 +395,7 @@ git commit -m "feat: game.js 포팅 (WebSocket -> Supabase Realtime 브릿지로
 **Files:**
 - Create: `src/app/api/speed-climbing/records/route.ts`
 
-원본 `records.py`의 `_scores()`/`_summary()`/`ingest()` 로직을 TypeScript로 옮긴다. `round_result='quit'`인 판은 랭킹 계산에서 제외한다 (원본과 동일).
+원본 `records.py`의 `_scores()`/`_summary()`/`ingest()` 로직을 TypeScript로 옮긴다. `?mode=speed|marathon|route` 쿼리로 3개 모드를 구분하고(원본의 `/api/records`·`/api/records_marathon`·`/api/records_route` 3개 경로에 대응), 모드마다 통계 모양과 점수 계산식이 다르다. `round_result='quit'`인 판은 랭킹 계산에서 제외한다 (원본과 동일).
 
 - [ ] **Step 1: 라우트 작성**
 
@@ -393,26 +403,32 @@ git commit -m "feat: game.js 포팅 (WebSocket -> Supabase Realtime 브릿지로
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+type GameMode = "speed" | "marathon" | "route";
+
+type PlayerStats = {
+  fin?: number;
+  time: number;
+  height: number;
+  split5?: number;
+  split10?: number;
+  perfect: number;
+  good: number;
+  miss?: number;
+  falls?: number;
+  combo: number;
+  flow: number;
+  fstart?: number;
+  grabs?: number;
+  best?: number;
+};
+
 type PlayerPayload = {
   p: number;
   npc: boolean;
   profileId: string | null;
   name: string;
   score: number;
-  stats: {
-    fin: number;
-    time: number;
-    height: number;
-    split5: number;
-    split10: number;
-    perfect: number;
-    good: number;
-    miss: number;
-    falls: number;
-    combo: number;
-    flow: number;
-    fstart: number;
-  };
+  stats: PlayerStats;
 };
 
 type SavePayload = {
@@ -437,14 +453,22 @@ function todayKST(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
 }
 
-function scoreOf(fin: boolean, timeSec: number | null, heightM: number): number {
+/** game.js의 scoreOf()와 동일한 식 — 마라톤은 높이×100+시간×10, 나머지는 완등 시간/높이 기준 */
+function scoreOf(gameMode: GameMode, fin: boolean, timeSec: number | null, heightM: number): number {
+  if (gameMode === "marathon") return Math.round(heightM * 100 + (timeSec ?? 0) * 10);
   return fin ? 100000 - Math.round((timeSec ?? 0) * 100) : Math.round(heightM * 100);
 }
 
-async function buildSummary(supabase: ReturnType<typeof createAdminClient>) {
+function parseMode(request: Request): GameMode {
+  const mode = new URL(request.url).searchParams.get("mode");
+  return mode === "marathon" || mode === "route" ? mode : "speed";
+}
+
+async function buildSummary(supabase: ReturnType<typeof createAdminClient>, gameMode: GameMode) {
   const { data, error } = await supabase
     .from("speed_climbing_plays")
     .select("id, profile_id, is_completed, time_sec, height_m, played_at, profile:profiles(name)")
+    .eq("game_mode", gameMode)
     .eq("round_result", "done");
 
   if (error) throw error;
@@ -468,7 +492,7 @@ async function buildSummary(supabase: ReturnType<typeof createAdminClient>) {
       fin: r.is_completed,
       time: r.time_sec,
       height: r.height_m,
-      score: scoreOf(r.is_completed, r.time_sec, r.height_m),
+      score: scoreOf(gameMode, r.is_completed, r.time_sec, r.height_m),
       date: new Date(r.played_at).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }),
       playedAt: r.played_at,
     };
@@ -492,10 +516,11 @@ async function buildSummary(supabase: ReturnType<typeof createAdminClient>) {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const gameMode = parseMode(request);
   const supabase = createAdminClient();
   try {
-    const summary = await buildSummary(supabase);
+    const summary = await buildSummary(supabase, gameMode);
     const { sorted: _sorted, ...publicSummary } = summary;
     return NextResponse.json(publicSummary);
   } catch (err) {
@@ -504,6 +529,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const gameMode = parseMode(request);
   let body: SavePayload;
   try {
     body = await request.json();
@@ -512,25 +538,34 @@ export async function POST(request: Request) {
   }
 
   const supabase = createAdminClient();
-  const humanPlayers = (body.players ?? []).filter((p) => !p.npc && p.profileId);
+  const players = body.players ?? [];
+  const isMarathon = gameMode === "marathon";
 
-  const rows = humanPlayers.map((p) => ({
-    profile_id: p.profileId,
-    mode: body.mode === 2 ? 2 : 1,
-    round_result: body.result === "quit" ? "quit" : "done",
-    is_completed: !!p.stats.fin,
-    time_sec: p.stats.fin ? p.stats.time : null,
-    height_m: p.stats.height,
-    split5_sec: p.stats.split5 || null,
-    split10_sec: p.stats.split10 || null,
-    perfect_count: p.stats.perfect,
-    good_count: p.stats.good,
-    miss_count: p.stats.miss,
-    falls_count: p.stats.falls,
-    max_combo: p.stats.combo,
-    flow_count: p.stats.flow,
-    false_start: !!p.stats.fstart,
-  }));
+  const rows = players
+    .filter((p) => !p.npc && p.profileId)
+    .map((p) => {
+      const s = p.stats;
+      return {
+        profile_id: p.profileId,
+        game_mode: gameMode,
+        mode: body.mode === 2 ? 2 : 1,
+        round_result: body.result === "quit" ? "quit" : "done",
+        is_completed: isMarathon ? false : !!s.fin,
+        time_sec: isMarathon ? s.time : s.fin ? s.time : null,
+        height_m: s.height,
+        split5_sec: isMarathon ? null : s.split5 || null,
+        split10_sec: isMarathon ? null : s.split10 || null,
+        perfect_count: s.perfect,
+        good_count: s.good,
+        miss_count: isMarathon ? 0 : s.miss ?? 0,
+        falls_count: isMarathon ? 0 : s.falls ?? 0,
+        max_combo: s.combo,
+        flow_count: s.flow,
+        false_start: isMarathon ? false : !!s.fstart,
+        grabs_count: s.grabs ?? null,
+        best_hops: s.best ?? null,
+      };
+    });
 
   if (rows.length > 0) {
     const { error: insertError } = await supabase.from("speed_climbing_plays").insert(rows);
@@ -540,24 +575,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const summary = await buildSummary(supabase);
-    const mine = humanPlayers.map((p) => {
-      if (body.result === "quit") return null;
-      const sc = scoreOf(!!p.stats.fin, p.stats.fin ? p.stats.time : null, p.stats.height);
-      const others = summary.sorted.filter((r) => r.profileId !== p.profileId || true);
-      const rank = 1 + others.filter((r) => r.score > sc).length;
-      const today = todayKST();
-      const todayOthers = others.filter((r) => r.date === today);
+    const summary = await buildSummary(supabase, gameMode);
+    const today = todayKST();
+    // 원본과 동일하게 클라이언트가 보낸 players와 같은 길이·순서로 mine을 돌려준다
+    // (NPC·비로그인 자리는 null — 클라이언트의 saveRecord()가 ps[i]와 그대로 짝지어 쓴다. G.pl 순서 보존이 핵심)
+    const mine = players.map((p) => {
+      if (p.npc || !p.profileId || body.result === "quit") return null;
+      const s = p.stats;
+      const sc = scoreOf(gameMode, !isMarathon && !!s.fin, s.time ?? null, s.height);
+      const rank = 1 + summary.sorted.filter((r) => r.score > sc).length;
+      const todayOthers = summary.sorted.filter((r) => r.date === today);
       const todayRank = 1 + todayOthers.filter((r) => r.score > sc).length;
-      const isNew = sc > 0 && summary.sorted.every((r) => r.score <= sc || r.profileId === p.profileId);
-      return {
-        p: p.p,
-        rank,
-        todayRank,
-        todayOf: todayOthers.length,
-        of: others.length,
-        isNew,
-      };
+      // 참고: 원본은 "삽입 전" 스냅샷과 비교해 isNew를 계산한다. 여기서는 삽입 후 전체와 비교하는
+      // 근사치를 쓴다 — 방금 넣은 자기 기록과 정확히 같은 점수의 동점자가 이미 있으면
+      // 드물게 "새 기록"으로 잘못 표시될 수 있는 정도의 사소한 차이다.
+      const isNew = sc > 0 && summary.sorted.every((r) => r.score <= sc);
+      return { p: p.p, rank, todayRank, todayOf: todayOthers.length, of: summary.sorted.length, isNew };
     });
     const { sorted: _sorted, ...publicSummary } = summary;
     return NextResponse.json({ ...publicSummary, mine, id: rows[0]?.profile_id ?? null });
@@ -606,8 +639,6 @@ export interface ScHost {
   sendFx(slot: 1 | 2, k: string): void;
   sendStat(slot: 1 | 2, stat: Record<string, unknown>): void;
   endRound(resultsBySlot: Record<string, unknown>): Promise<void>;
-  submitResults(payload: unknown): Promise<unknown>;
-  loadLeaderboard(): Promise<unknown>;
   padProfile(slot: 1 | 2): string | null;
 }
 
@@ -765,20 +796,6 @@ export default function KioskClient() {
         openChannel(roomCode);
         if (oldChannel) await supabase.removeChannel(oldChannel);
       },
-      async submitResults(payload) {
-        const res = await fetch("/api/speed-climbing/records", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) return null;
-        return res.json();
-      },
-      async loadLeaderboard() {
-        const res = await fetch("/api/speed-climbing/records", { cache: "no-store" });
-        if (!res.ok) return null;
-        return res.json();
-      },
       padProfile(slot) {
         return seatInfo[slot]?.profileId ?? null;
       },
@@ -800,7 +817,7 @@ export default function KioskClient() {
               스피드 <b>클라이밍</b>
             </h1>
             <br />
-            <p>15m 벽, 누가 먼저 버저를 칠까?</p>
+            <p id="logoSub">15m 벽, 누가 먼저 버저를 칠까?</p>
           </div>
           <div id="qrTicket" className="panel">
             <small>참가 QR</small>
@@ -825,9 +842,11 @@ export default function KioskClient() {
               </li>
               <li>
                 <i id="hw3" />
-                반복해서 꼭대기
-                <br />
-                <b>버저</b>를 치면 완등!
+                <span id="hw3t">
+                  반복해서 꼭대기
+                  <br />
+                  <b>버저</b>를 치면 완등!
+                </span>
               </li>
             </ol>
           </div>
@@ -836,6 +855,7 @@ export default function KioskClient() {
             <div className="seat" id="seat2" />
           </div>
           <div id="startHint" />
+          <div id="modeSel" />
           <div id="recBoard" className="panel" />
           <button id="setBtn">⚙ 세부 설정 (S)</button>
         </div>
@@ -844,7 +864,6 @@ export default function KioskClient() {
         <div id="sound" className="hide">
           화면을 한 번 누르면 소리가 켜져요
         </div>
-        <div id="help" />
       </div>
       {bridgeReady && (
         <>
@@ -858,7 +877,7 @@ export default function KioskClient() {
 }
 ```
 
-**중요:** 이 JSX는 원본 `/Users/han/Downloads/스피드 클라이밍/public/index.html`의 `<body>` 안쪽(99~117번째 줄, `<div id="stage">`부터 `</div>` 전까지)을 그대로 옮긴 것이다. 위 코드와 원본을 나란히 비교해 구조가 1:1로 맞는지 반드시 확인한다 — 아이디(id)가 하나라도 다르면 `game.js`가 `$('그id')`로 못 찾아서 전체가 깨진다.
+**중요:** 이 JSX는 원본 `/Users/han/Downloads/스피드 클라이밍 2/public/index.html`의 `<body>` 안쪽(104~123번째 줄, `<div id="stage">`부터 `</div>` 전까지)을 그대로 옮긴 것이다. v1에 있던 `<div id="help">`(PC 키보드 안내)는 v2에서 제거됐으므로 포함하지 않는다. 위 코드와 원본을 나란히 비교해 구조가 1:1로 맞는지 반드시 확인한다 — 아이디(id)가 하나라도 다르면 `game.js`가 `$('그id')`로 못 찾아서 전체가 깨진다.
 
 - [ ] **Step 3: 원본 CSS를 전역으로 포함**
 
@@ -924,6 +943,7 @@ export default function PadClient({
     "intro" | "lobby" | "ready" | "climb" | "done" | "spec" | "wait" | "result" | "out"
   >("intro");
   const [pending, setPending] = useState<ModeMsg | null>(null);
+  const [gmName, setGmName] = useState("");
   const [countdown, setCountdown] = useState("준비");
   const [stats, setStats] = useState({ m: "0.0m", tm: "0.0", c: 0, flow: false });
   const [judge, setJudge] = useState<{ text: string; color: string } | null>(null);
@@ -941,7 +961,9 @@ export default function PadClient({
 
     function applyMode(m: ModeMsg) {
       setScreen(m.mode as typeof screen);
-      if (m.mode === "ready") {
+      if (m.mode === "lobby") {
+        setGmName((m.gmName as string) ?? "");
+      } else if (m.mode === "ready") {
         const go = (m.go as number) ?? 4;
         const end = performance.now() + go * 1000;
         const tick = () => {
@@ -951,10 +973,17 @@ export default function PadClient({
         };
         tick();
       } else if (m.mode === "done") {
-        setDoneInfo({
-          title: m.place === 1 ? "1등 완등!" : "완등!",
-          text: `기록 ${Number(m.time).toFixed(2)}초\n큰 화면에서 결과를 기다려요`,
-        });
+        if (m.mara) {
+          setDoneInfo({
+            title: "탈락!",
+            text: `${Number(m.height).toFixed(1)}m · ${Number(m.time).toFixed(1)}초 버텼어요\n큰 화면에서 결과를 기다려요`,
+          });
+        } else {
+          setDoneInfo({
+            title: m.place === 1 ? "1등 완등!" : "완등!",
+            text: `기록 ${Number(m.time).toFixed(2)}초\n큰 화면에서 결과를 기다려요`,
+          });
+        }
       }
     }
 
@@ -1078,8 +1107,14 @@ export default function PadClient({
         {screen === "lobby" && (
           <section className="scr on" id="s-lobby">
             <h2>참가 완료!</h2>
-            <p id="lobbyTxt" style={{ color: "#fff" }}>
-              {slot === 1 ? "준비되면 시작! 2P를 기다려도 돼요" : "둘 중 누구든 시작을 누르면 대결!"}
+            <p id="lobbyTxt" style={{ color: "#fff", whiteSpace: "pre-line" }}>
+              {gmName && (
+                <>
+                  <b style={{ color: "#ffd23f" }}>{gmName} 모드</b>
+                  <br />
+                </>
+              )}
+              {slot === 1 ? "준비되면 시작!\n2P를 기다려도 돼요" : "둘 중 누구든\n시작을 누르면 대결!"}
             </p>
             <button className="btn" id="startG" onClick={() => window.SC_PAD.sendStart()}>
               시작!
@@ -1173,40 +1208,65 @@ export default function PadClient({
 }
 ```
 
-**알려진 단순화:** 원본의 결과 화면(`#resCard`)은 순위·구간기록·퍼펙트/굿 카운트를 꾸민 HTML을 만들어 보여주는데, 위 초안은 `JSON.stringify`로만 채워 뒀다. 원본 `pad.html` 166~173번째 줄의 `$('resCard').innerHTML=...` 템플릿을 그대로 가져와 `resultHtml`을 만드는 함수로 바꿔야 한다 — 이 작업은 **Step 3**에서 마무리한다.
+**알려진 단순화:** 원본의 결과 화면(`#resCard`)은 순위·구간기록·퍼펙트/굿 카운트를 꾸민 HTML을 만들어 보여주는데, 위 초안은 `JSON.stringify`로만 채워 뒀다. 원본 `pad.html` 167~178번째 줄의 `$('resCard').innerHTML=...` 템플릿(모드별 분기 포함)을 그대로 가져와 `resultHtml`을 만드는 함수로 바꿔야 한다 — 이 작업은 **Step 3**에서 마무리한다.
 
-- [ ] **Step 3: 결과 화면 템플릿 포팅**
+- [ ] **Step 3: 결과 화면 템플릿 포팅 (모드별 분기 포함)**
 
-`applyMode`와 `signed_out` 처리 사이, `onSignedOut` 관련 로직에 원본 pad.html의 아래 템플릿(166~173번째 줄)을 그대로 옮긴 함수를 추가한다:
+`applyMode`와 `signed_out` 처리 사이, `onSignedOut` 관련 로직에 원본 pad.html의 아래 템플릿(167~178번째 줄, 마라톤/루트 파인딩 분기 포함)을 그대로 옮긴 함수를 추가한다:
 
 ```tsx
 function buildResultHtml(m: {
   solo?: boolean;
+  gm?: string;
   fin: boolean;
   rank: number;
   time: number;
   height: number;
+  score: number;
   split5: number | null;
   split10: number | null;
   perfect: number;
   good: number;
   falls: number;
+  grabs: number;
+  best: number | null;
   combo: number;
   todayRank?: number;
   todayOf?: number;
   allRank?: number;
   isNew?: boolean;
 }): string {
-  const rib = m.solo ? (m.fin ? "완등 성공!" : "도전 기록") : m.rank === 1 ? "승리!" : m.rank === 0 ? "무승부!" : "아깝다!";
-  const rec = m.fin ? `${Number(m.time).toFixed(2)}<small>초</small>` : `${Number(m.height).toFixed(1)}<small>m</small>`;
+  const mara = m.gm === "marathon";
+  const rf = m.gm === "route";
+  const rib = m.solo
+    ? mara
+      ? "마라톤 기록"
+      : m.fin
+        ? "완등 성공!"
+        : "도전 기록"
+    : m.rank === 1
+      ? "승리!"
+      : m.rank === 0
+        ? "무승부!"
+        : "아깝다!";
+  const rec = mara
+    ? `${Number(m.height).toFixed(1)}<small>m</small>`
+    : m.fin
+      ? `${Number(m.time).toFixed(2)}<small>초</small>`
+      : `${Number(m.height).toFixed(1)}<small>m</small>`;
+  const row1 = mara
+    ? `<div class="row">버틴 시간 · 점수<b>${Number(m.time).toFixed(1)}초 · ${Number(m.score).toLocaleString()}점</b></div>`
+    : rf
+      ? `<div class="row">잡은 홀드 · 가장 빠른 길<b>${m.grabs}개 · ${m.best ?? "-"}개</b></div>`
+      : `<div class="row">5m · 10m 구간<b>${m.split5 != null ? m.split5.toFixed(2) : "-"} · ${m.split10 != null ? m.split10.toFixed(2) : "-"}</b></div>`;
   const rankBlock = m.todayRank
     ? m.isNew
       ? `<div class="rkp">🏆 역대 1등 새 기록!</div>`
       : `<div class="rkp">오늘 <b>${m.todayRank}위</b> / ${m.todayOf}명 · 역대 <b>${m.allRank}위</b></div>`
     : "";
   return `<div class="rib">${rib}</div><div class="rec">${rec}</div>
-   <div class="row">5m · 10m 구간<b>${m.split5 != null ? m.split5.toFixed(2) : "-"} · ${m.split10 != null ? m.split10.toFixed(2) : "-"}</b></div>
-   <div class="row">퍼펙트 · 굿<b>${m.perfect} · ${m.good}</b></div><div class="row">추락 · 최고 콤보<b>${m.falls} · ${m.combo}</b></div>
+   ${row1}
+   <div class="row">퍼펙트 · 굿<b>${m.perfect} · ${m.good}</b></div><div class="row">${mara ? "잡은 홀드" : "추락"} · 최고 콤보<b>${mara ? m.grabs : m.falls} · ${m.combo}</b></div>
    ${rankBlock}`;
 }
 ```
@@ -1370,6 +1430,10 @@ QR의 URL을 복사해 다른 브라우저 창(다른 계정으로 로그인된)
 - [ ] **Step 6: 새 라운드로 QR이 바뀌는지 확인**
 
 라운드 종료 후 로비의 QR/URL이 이전 판과 다른 코드로 바뀌었는지 확인 (같은 탭을 새로고침하지 않고 연속 플레이했을 때).
+
+- [ ] **Step 7: 마라톤·루트 파인딩 모드 확인**
+
+로비에서 모드 버튼(또는 키보드 M)으로 마라톤으로 전환 → 혼자 플레이해서 일부러 미스하거나 흔들리는 홀드에서 버텨서 탈락 → 결과 화면에 "탈락!"과 버틴 시간/점수가 보이는지, `speed_climbing_plays`에 `game_mode='marathon'`으로 저장되는지 확인. 루트 파인딩도 전환해서 완주 후 결과 화면에 "잡은 홀드 · 가장 빠른 길"이 보이는지, `game_mode='route'`로 저장되는지 확인. 각 모드의 로비 랭킹판이 서로 다른 목록을 보여주는지도 확인.
 
 ---
 
