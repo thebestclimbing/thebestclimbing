@@ -279,6 +279,7 @@ function toLobby(){
  state='lobby';G=null;stage.classList.add('lobby');$('result').classList.add('hide');
  AUDIO.play('lobby');updLobby();pushModes();REC.load();
 }
+window.SC_toLobby=toLobby;
 const gameT=()=>G&&G.startAt?now()-G.startAt:0;
 
 /* ---------- 입력 ---------- */
