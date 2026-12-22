@@ -5,7 +5,9 @@
 const $=id=>document.getElementById(id);
 const stage=$('stage'),cv=$('cv'),cx=cv.getContext('2d');
 function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${s}) translate(-50%,-50%)`}
-addEventListener('resize',fit);fit();
+addEventListener('resize',fit);addEventListener('orientationchange',fit);
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+fit();setTimeout(fit,0);setTimeout(fit,300);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;

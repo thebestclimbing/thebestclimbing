@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Script from "next/script";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -13,12 +14,62 @@ function randomRoomCode(): string {
   return out;
 }
 
-export default function KioskClient() {
+export default function KioskClient({
+  solo,
+}: {
+  /** 지정하면 QR/Realtime 없이, 이 디바이스 하나로 로컬 솔로 플레이를 한다 */
+  solo?: { profileId: string; name: string };
+} = {}) {
   const [bridgeReady, setBridgeReady] = useState(false);
-  const [showGreeting, setShowGreeting] = useState(true);
+  const [showGreeting, setShowGreeting] = useState(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
+  const soloStartCbRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    try {
+      if (!localStorage.getItem("sc_greeting_shown")) setShowGreeting(true);
+    } catch {}
+  }, []);
+
+  function dismissGreeting() {
+    setShowGreeting(false);
+    try {
+      localStorage.setItem("sc_greeting_shown", "1");
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (solo) {
+      window.SC_HOST = {
+        get roomCode() {
+          return "SOLO";
+        },
+        get padUrl() {
+          return "";
+        },
+        onPadChange(cb) {
+          // 폰 없이 바로 1P 자리에 "입장"한 것으로 취급한다
+          cb(1, { profileId: solo.profileId, name: solo.name });
+        },
+        onInput(cb) {
+          soloInputCbRef.current = cb;
+        },
+        onStart(cb) {
+          soloStartCbRef.current = cb;
+        },
+        sendMode() {},
+        sendFx() {},
+        sendStat() {},
+        async endRound() {},
+        padProfile() {
+          return solo.profileId;
+        },
+      };
+      setBridgeReady(true);
+      return;
+    }
+
     const supabase = createClient();
     const seatOwner: Record<1 | 2, string | null> = { 1: null, 2: null };
     const seatInfo: Record<1 | 2, ScHostPadInfo | null> = { 1: null, 2: null };
@@ -143,13 +194,22 @@ export default function KioskClient() {
     return () => {
       if (channelRef.current) supabase.removeChannel(channelRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function handleSoloPress() {
+    soloStartCbRef.current?.();
+    soloInputCbRef.current?.(1, true);
+  }
+  function handleSoloRelease() {
+    soloInputCbRef.current?.(1, false);
+  }
 
   return (
     <>
       {showGreeting && (
         <div
-          onClick={() => setShowGreeting(false)}
+          onClick={() => dismissGreeting()}
           style={{
             position: "fixed",
             inset: 0,
@@ -178,7 +238,7 @@ export default function KioskClient() {
             </p>
             <button
               type="button"
-              onClick={() => setShowGreeting(false)}
+              onClick={() => dismissGreeting()}
               style={{
                 marginTop: 24,
                 border: "5px solid var(--ink)",
@@ -197,6 +257,31 @@ export default function KioskClient() {
           </div>
         </div>
       )}
+      {!solo && (
+        <Link
+          href="/games/speed-climbing/solo"
+          style={{
+            position: "fixed",
+            top: "max(16px, env(safe-area-inset-top))",
+            right: "max(16px, env(safe-area-inset-right))",
+            zIndex: 50,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            borderRadius: 999,
+            border: "4px solid var(--ink)",
+            background: "var(--cream)",
+            color: "var(--ink)",
+            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+            fontSize: 15,
+            padding: "8px 16px",
+            boxShadow: "0 5px 0 rgba(0,0,0,.35)",
+            textDecoration: "none",
+          }}
+        >
+          QR 없이 혼자 하기 →
+        </Link>
+      )}
       <div id="stage" className="lobby">
         <canvas id="cv" width={1920} height={1080} />
         <div id="lobby">
@@ -207,7 +292,7 @@ export default function KioskClient() {
             <br />
             <p id="logoSub">15m 벽, 누가 먼저 버저를 칠까?</p>
           </div>
-          <div id="qrTicket" className="panel">
+          <div id="qrTicket" className="panel" style={solo ? { display: "none" } : undefined}>
             <small>참가 QR</small>
             <h3>폰으로 찍으세요!</h3>
             <div id="qr">QR 준비 중</div>
@@ -253,6 +338,37 @@ export default function KioskClient() {
           화면을 한 번 누르면 소리가 켜져요
         </div>
       </div>
+      {solo && (
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            handleSoloPress();
+          }}
+          onPointerUp={handleSoloRelease}
+          onPointerCancel={handleSoloRelease}
+          onPointerLeave={handleSoloRelease}
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: "max(24px, calc(env(safe-area-inset-bottom) + 16px))",
+            transform: "translateX(-50%)",
+            zIndex: 50,
+            width: "min(70vw, 220px)",
+            height: 84,
+            borderRadius: 999,
+            border: "6px solid var(--ink)",
+            background: "var(--o)",
+            color: "#fff",
+            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+            fontSize: 26,
+            boxShadow: "0 8px 0 rgba(0,0,0,.35)",
+            touchAction: "none",
+          }}
+        >
+          꾹 누르기
+        </button>
+      )}
       {bridgeReady && (
         <>
           <Script src="/games/speed-climbing/vendor/qrcode.js" strategy="afterInteractive" />
