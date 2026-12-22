@@ -21,10 +21,23 @@ export default function KioskClient({
   solo?: { profileId: string; name: string };
 } = {}) {
   const [bridgeReady, setBridgeReady] = useState(false);
-  const [showGreeting, setShowGreeting] = useState(true);
+  const [showGreeting, setShowGreeting] = useState(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("sc_greeting_shown")) setShowGreeting(true);
+    } catch {}
+  }, []);
+
+  function dismissGreeting() {
+    setShowGreeting(false);
+    try {
+      localStorage.setItem("sc_greeting_shown", "1");
+    } catch {}
+  }
 
   useEffect(() => {
     if (solo) {
@@ -196,7 +209,7 @@ export default function KioskClient({
     <>
       {showGreeting && (
         <div
-          onClick={() => setShowGreeting(false)}
+          onClick={() => dismissGreeting()}
           style={{
             position: "fixed",
             inset: 0,
@@ -225,7 +238,7 @@ export default function KioskClient({
             </p>
             <button
               type="button"
-              onClick={() => setShowGreeting(false)}
+              onClick={() => dismissGreeting()}
               style={{
                 marginTop: 24,
                 border: "5px solid var(--ink)",
