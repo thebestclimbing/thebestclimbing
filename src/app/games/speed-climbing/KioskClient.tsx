@@ -1,0 +1,214 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import { createClient } from "@/lib/supabase/client";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import type { ScHostPadInfo } from "./bridge-types";
+
+function randomRoomCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+export default function KioskClient() {
+  const [bridgeReady, setBridgeReady] = useState(false);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const seatOwner: Record<1 | 2, string | null> = { 1: null, 2: null };
+    const seatInfo: Record<1 | 2, ScHostPadInfo | null> = { 1: null, 2: null };
+    const padChangeCbs: ((slot: 1 | 2, info: ScHostPadInfo | null) => void)[] = [];
+    const inputCbs: ((slot: 1 | 2, down: boolean) => void)[] = [];
+    const startCbs: (() => void)[] = [];
+    let roomCode = randomRoomCode();
+
+    function slotOf(profileId: string): 1 | 2 | null {
+      if (seatOwner[1] === profileId) return 1;
+      if (seatOwner[2] === profileId) return 2;
+      return null;
+    }
+
+    function sendTo(slot: 1 | 2, msg: Record<string, unknown>) {
+      channelRef.current?.send({ type: "broadcast", event: "msg", payload: { ...msg, to: slot } });
+    }
+
+    function broadcastSeat(profileId: string, slot: 0 | 1 | 2) {
+      channelRef.current?.send({
+        type: "broadcast",
+        event: "msg",
+        payload: { t: "seat", profileId, slot },
+      });
+    }
+
+    function assignSeat(profileId: string, info: ScHostPadInfo, preferredSlot?: number) {
+      const existing = slotOf(profileId);
+      if (existing) {
+        broadcastSeat(profileId, existing);
+        return;
+      }
+      const order: (1 | 2)[] = preferredSlot === 2 ? [2, 1] : [1, 2];
+      for (const slot of order) {
+        if (!seatOwner[slot]) {
+          seatOwner[slot] = profileId;
+          seatInfo[slot] = info;
+          broadcastSeat(profileId, slot);
+          for (const cb of padChangeCbs) cb(slot, info);
+          return;
+        }
+      }
+      broadcastSeat(profileId, 0);
+    }
+
+    function openChannel(code: string) {
+      const channel = supabase.channel(`speed-climbing:${code}`);
+      channel.on("broadcast", { event: "msg" }, ({ payload }: { payload: Record<string, unknown> }) => {
+        if (payload.t === "input") {
+          const slot = slotOf(payload.from as string);
+          if (slot) for (const cb of inputCbs) cb(slot, payload.down as boolean);
+        } else if (payload.t === "start") {
+          for (const cb of startCbs) cb();
+        }
+      });
+      channel.on(
+        "presence",
+        { event: "join" },
+        ({ key, newPresences }: { key: string; newPresences: unknown[] }) => {
+          const info = newPresences[newPresences.length - 1] as { name?: string; preferredSlot?: number };
+          assignSeat(key, { profileId: key, name: info.name ?? "" }, info.preferredSlot);
+        }
+      );
+      channel.on("presence", { event: "leave" }, ({ key }: { key: string }) => {
+        const slot = slotOf(key);
+        if (!slot) return;
+        seatOwner[slot] = null;
+        seatInfo[slot] = null;
+        for (const cb of padChangeCbs) cb(slot, null);
+      });
+      channel.subscribe();
+      channelRef.current = channel;
+    }
+
+    openChannel(roomCode);
+
+    window.SC_HOST = {
+      get roomCode() {
+        return roomCode;
+      },
+      get padUrl() {
+        return `${window.location.origin}/games/speed-climbing/pad?room=${roomCode}`;
+      },
+      onPadChange(cb) {
+        padChangeCbs.push(cb);
+      },
+      onInput(cb) {
+        inputCbs.push(cb);
+      },
+      onStart(cb) {
+        startCbs.push(cb);
+      },
+      sendMode(slot, mode) {
+        sendTo(slot, { t: "mode", ...mode });
+      },
+      sendFx(slot, k) {
+        sendTo(slot, { t: "fx", k });
+      },
+      sendStat(slot, stat) {
+        sendTo(slot, { t: "st", ...stat });
+      },
+      async endRound(resultsBySlot) {
+        for (const slot of [1, 2] as const) {
+          if (!seatOwner[slot]) continue;
+          sendTo(slot, { t: "signed_out", result: (resultsBySlot as Record<string, unknown>)[slot] ?? null });
+        }
+        seatOwner[1] = null;
+        seatOwner[2] = null;
+        seatInfo[1] = null;
+        seatInfo[2] = null;
+        const oldChannel = channelRef.current;
+        roomCode = randomRoomCode();
+        openChannel(roomCode);
+        if (oldChannel) await supabase.removeChannel(oldChannel);
+      },
+      padProfile(slot) {
+        return seatInfo[slot]?.profileId ?? null;
+      },
+    };
+    setBridgeReady(true);
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, []);
+
+  return (
+    <>
+      <div id="stage" className="lobby">
+        <canvas id="cv" width={1920} height={1080} />
+        <div id="lobby">
+          <div id="logo">
+            <h1>
+              스피드 <b>클라이밍</b>
+            </h1>
+            <br />
+            <p id="logoSub">15m 벽, 누가 먼저 버저를 칠까?</p>
+          </div>
+          <div id="qrTicket" className="panel">
+            <small>참가 QR</small>
+            <h3>폰으로 찍으세요!</h3>
+            <div id="qr">QR 준비 중</div>
+            <p id="padCount">먼저 찍은 사람이 1P</p>
+            <p id="url" />
+          </div>
+          <div id="howto" className="panel">
+            <h3>휴대폰 버튼 하나로 오르기</h3>
+            <ol>
+              <li>
+                <i id="hw1" />
+                <b>꾹 누르면</b>
+                <br />몸이 빙글 돌아요
+              </li>
+              <li>
+                <i id="hw2" />
+                손이 홀드에 닿을 때
+                <br />
+                <b>손을 떼면 탁!</b>
+              </li>
+              <li>
+                <i id="hw3" />
+                <span id="hw3t">
+                  반복해서 꼭대기
+                  <br />
+                  <b>버저</b>를 치면 완등!
+                </span>
+              </li>
+            </ol>
+          </div>
+          <div id="seats">
+            <div className="seat" id="seat1" />
+            <div className="seat" id="seat2" />
+          </div>
+          <div id="startHint" />
+          <div id="modeSel" />
+          <div id="recBoard" className="panel" />
+          <button id="setBtn">⚙ 세부 설정 (S)</button>
+        </div>
+        <div id="result" className="hide" />
+        <div id="settings" className="hide" />
+        <div id="sound" className="hide">
+          화면을 한 번 누르면 소리가 켜져요
+        </div>
+      </div>
+      {bridgeReady && (
+        <>
+          <Script src="/games/speed-climbing/vendor/qrcode.js" strategy="afterInteractive" />
+          <Script src="/games/speed-climbing/bgm.js" strategy="afterInteractive" />
+          <Script src="/games/speed-climbing/game.js" strategy="afterInteractive" />
+        </>
+      )}
+    </>
+  );
+}
