@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RANK_TYPE_LABELS } from "@/types/database";
 import type { RankSeason, RankType } from "@/types/database";
-import SeasonYearCard from "./SeasonYearCard";
+import SeasonEmblemGrid from "./SeasonEmblemGrid";
 import AddYearButton from "./AddYearButton";
 import DeleteYearButton from "./DeleteYearButton";
 
@@ -54,6 +54,12 @@ export default async function AdminSeasonsPage({
     return s.year === todayYear && todayMonth >= s.start_month && todayMonth <= s.end_month;
   }
 
+  const sortedList = [...list].sort((a, b) => {
+    if (a.year !== b.year) return b.year - a.year;
+    return a.half === "spring" ? -1 : b.half === "spring" ? 1 : 0;
+  });
+  const activeIds = list.filter((s) => isActive(s)).map((s) => s.id);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">시즌관리</h1>
@@ -81,33 +87,17 @@ export default async function AdminSeasonsPage({
         </Link>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <AddYearButton rankType={rankType} nextYear={nextYear} />
+        {maxYear !== undefined && (
+          <DeleteYearButton
+            year={maxYear}
+            seasonIds={list.filter((s) => s.year === maxYear).map((s) => s.id)}
+          />
+        )}
       </div>
 
-      <div className="flex flex-col gap-4">
-        {years.map((year) => {
-          const seasonsOfYear = list.filter((s) => s.year === year);
-          const spring = seasonsOfYear.find((s) => s.half === "spring") ?? null;
-          const winter = seasonsOfYear.find((s) => s.half === "winter") ?? null;
-          return (
-            <div key={year} className="card rounded-2xl p-6">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-[var(--chalk)]">{year}년</h2>
-                {year === maxYear && (
-                  <DeleteYearButton year={year} seasonIds={seasonsOfYear.map((s) => s.id)} />
-                )}
-              </div>
-              <SeasonYearCard
-                spring={spring}
-                winter={winter}
-                isActiveSpring={spring ? isActive(spring) : false}
-                isActiveWinter={winter ? isActive(winter) : false}
-              />
-            </div>
-          );
-        })}
-      </div>
+      <SeasonEmblemGrid seasons={sortedList} activeIds={activeIds} />
 
       {years.length === 0 && (
         <p className="mt-4 text-[var(--chalk-muted)]">등록된 시즌이 없습니다. 연도를 추가해주세요.</p>

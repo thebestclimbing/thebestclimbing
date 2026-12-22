@@ -4,64 +4,44 @@ import { useState } from "react";
 import Link from "next/link";
 import SeasonMonthRangeForm from "./SeasonMonthRangeForm";
 import { SEASON_HALF_LABELS } from "@/types/database";
-import type { RankSeason, SeasonHalf } from "@/types/database";
+import type { RankSeason } from "@/types/database";
 
-export default function SeasonYearCard({
-  spring,
-  winter,
-  isActiveSpring,
-  isActiveWinter,
+export default function SeasonEmblemGrid({
+  seasons,
+  activeIds,
 }: {
-  spring: RankSeason | null;
-  winter: RankSeason | null;
-  isActiveSpring: boolean;
-  isActiveWinter: boolean;
+  seasons: RankSeason[];
+  activeIds: string[];
 }) {
-  const [expanded, setExpanded] = useState<SeasonHalf | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  function toggle(half: SeasonHalf) {
-    setExpanded((prev) => (prev === half ? null : half));
+  function toggle(id: string) {
+    setExpandedId((prev) => (prev === id ? null : id));
   }
 
-  const effectiveExpanded =
-    (expanded === "spring" && !isActiveSpring) || (expanded === "winter" && !isActiveWinter)
-      ? null
-      : expanded;
-
-  const expandedSeason = effectiveExpanded === "spring" ? spring : effectiveExpanded === "winter" ? winter : null;
-  const expandedSibling = effectiveExpanded === "spring" ? winter : effectiveExpanded === "winter" ? spring : null;
+  const effectiveExpandedId = expandedId && activeIds.includes(expandedId) ? expandedId : null;
+  const expandedSeason = seasons.find((s) => s.id === effectiveExpandedId) ?? null;
+  const expandedSibling = expandedSeason
+    ? seasons.find((s) => s.year === expandedSeason.year && s.half !== expandedSeason.half) ?? null
+    : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-center gap-6">
-        {spring && (
-          <div className="card flex items-center justify-center rounded-2xl p-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap justify-center gap-4">
+        {seasons.map((season) => (
+          <div key={season.id} className="card flex items-center justify-center rounded-2xl p-4">
             <SeasonEmblem
-              season={spring}
-              isActive={isActiveSpring}
-              isExpanded={effectiveExpanded === "spring"}
-              onClick={() => toggle("spring")}
+              season={season}
+              isActive={activeIds.includes(season.id)}
+              isExpanded={effectiveExpandedId === season.id}
+              onClick={() => toggle(season.id)}
             />
           </div>
-        )}
-        {winter && (
-          <div className="card flex items-center justify-center rounded-2xl p-4">
-            <SeasonEmblem
-              season={winter}
-              isActive={isActiveWinter}
-              isExpanded={effectiveExpanded === "winter"}
-              onClick={() => toggle("winter")}
-            />
-          </div>
-        )}
+        ))}
       </div>
       {expandedSeason && (
-        <div className="flex flex-col gap-2">
-          <SeasonMonthRangeForm
-            season={expandedSeason}
-            sibling={expandedSibling}
-            isActive={effectiveExpanded === "spring" ? isActiveSpring : isActiveWinter}
-          />
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
+          <SeasonMonthRangeForm season={expandedSeason} sibling={expandedSibling} isActive />
           <Link
             href={`/admin/seasons/${expandedSeason.id}`}
             className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
