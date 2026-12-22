@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import SeasonMonthRangeForm from "./SeasonMonthRangeForm";
+import DeleteSeasonButton from "./DeleteSeasonButton";
 import { SEASON_HALF_LABELS } from "@/types/database";
 import type { RankSeason } from "@/types/database";
 
@@ -28,16 +29,23 @@ export default function SeasonEmblemGrid({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap justify-center gap-4">
-        {seasons.map((season) => (
-          <div key={season.id} className="card flex items-center justify-center rounded-2xl p-4">
-            <SeasonEmblem
-              season={season}
-              isActive={activeIds.includes(season.id)}
-              isExpanded={effectiveExpandedId === season.id}
-              onClick={() => toggle(season.id)}
-            />
-          </div>
-        ))}
+        {seasons.map((season) => {
+          const isActiveSeason = activeIds.includes(season.id);
+          return (
+            <div
+              key={season.id}
+              className="card relative flex items-center justify-center rounded-2xl p-4"
+            >
+              <SeasonEmblem
+                season={season}
+                isActive={isActiveSeason}
+                isExpanded={effectiveExpandedId === season.id}
+                onClick={() => toggle(season.id)}
+              />
+              {!isActiveSeason && <DeleteSeasonButton season={season} />}
+            </div>
+          );
+        })}
       </div>
       {expandedSeason && (
         <div className="mx-auto flex w-full max-w-sm flex-col gap-2">

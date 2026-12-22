@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { RANK_TYPE_LABELS } from "@/types/database";
 import type { RankSeason, RankType } from "@/types/database";
 import SeasonEmblemGrid from "./SeasonEmblemGrid";
-import AddYearButton from "./AddYearButton";
-import DeleteYearButton from "./DeleteYearButton";
+import AddSeasonModal from "./AddSeasonModal";
 
 export default async function AdminSeasonsPage({
   searchParams,
@@ -87,14 +86,8 @@ export default async function AdminSeasonsPage({
         </Link>
       </div>
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <AddYearButton rankType={rankType} nextYear={nextYear} />
-        {maxYear !== undefined && (
-          <DeleteYearButton
-            year={maxYear}
-            seasonIds={list.filter((s) => s.year === maxYear).map((s) => s.id)}
-          />
-        )}
+      <div className="mb-6">
+        <AddSeasonModal rankType={rankType} defaultYear={nextYear} />
       </div>
 
       <SeasonEmblemGrid seasons={sortedList} activeIds={activeIds} />
