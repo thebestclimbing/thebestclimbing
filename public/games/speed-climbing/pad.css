@@ -1,7 +1,8 @@
+@import url(/games/speed-climbing/fonts/pop.css);
 :root{--ink:#4a2a14;--cream:#fff8ea;--pc:#ff7a2f;--g:#45b36b;--y:#ffd23f}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;overflow:hidden;touch-action:none;background:#1d2a44;color:var(--ink);font-family:POP,Pretendard,'Malgun Gothic',sans-serif;word-break:keep-all}
-body{display:flex;flex-direction:column;background:linear-gradient(rgba(40,22,10,.45),rgba(40,22,10,.65)),url(/art/arena.jpg) center/cover #2a1a10}
+body{display:flex;flex-direction:column;background:linear-gradient(rgba(40,22,10,.45),rgba(40,22,10,.65)),url(/games/speed-climbing/art/arena.jpg) center/cover #2a1a10}
 #bar{position:relative;display:flex;align-items:center;gap:10px;height:58px;margin:12px 14px 0;padding:0 16px;background:var(--cream);border:4px solid var(--ink);border-radius:20px}
 #badge{padding:2px 12px;border-radius:12px;background:var(--pc);color:#fff;font-size:22px;border:3px solid var(--ink)}
 #conn{flex:1;font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden}
@@ -27,7 +28,7 @@ p{font-size:19px;line-height:1.45;word-break:keep-all}
 #stats div{flex:1;background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:6px 0;font-size:16px}
 #stats b{display:block;font-weight:400;font-size:32px}
 #judge{height:44px;font-size:38px;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
-#prac{width:min(70vw,250px);height:min(70vw,250px);background:#f3cf9f url(/art/wall_tile.jpg) center/50%;border:4px solid var(--ink);border-radius:24px}
+#prac{width:min(70vw,250px);height:min(70vw,250px);background:#f3cf9f url(/games/speed-climbing/art/wall_tile.jpg) center/50%;border:4px solid var(--ink);border-radius:24px}
 #pracGrip{flex:none;height:110px;min-height:0;font-size:30px}
 #pracMsg{height:30px;font-size:24px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
 #cnt{font-size:120px;color:var(--y);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;line-height:1}

@@ -494,7 +494,7 @@ const LANE_W=520;             // 벽 폭(벽 좌표)
 const INK='#4a2a14';          // 외곽선 갈색 (시리즈 공통 느낌)
 const ART={};
 [...HOLD_SMALL,...HOLD_BIG].filter(n=>n.startsWith('hv_')).map(n=>n+'.png').concat(['arena.jpg','wall_tile.jpg','hold_jug.png','hold_crimp.png','hold_wob.png','hold_star.png','buzzer.png','quickdraw.png','head_1.png','head_2.png','head_3.png','torso_1.png','torso_2.png','torso_3.png'])
- .forEach(f=>{const im=new Image();im.src='/art/'+f;ART[f.split('.')[0]]=im});
+ .forEach(f=>{const im=new Image();im.src='/games/speed-climbing/art/'+f;ART[f.split('.')[0]]=im});
 const art=n=>{const im=ART[n];return im&&im.complete&&im.naturalWidth?im:null};
 function lanesRect(){
  const w=LANE_W*SC;
