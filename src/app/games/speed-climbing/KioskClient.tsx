@@ -22,6 +22,7 @@ export default function KioskClient({
   const [bridgeReady, setBridgeReady] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
+  const [soloMode, setSoloMode] = useState("lobby");
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
@@ -71,7 +72,10 @@ export default function KioskClient({
         onStart(cb) {
           soloStartCbRef.current = cb;
         },
-        sendMode() {},
+        sendMode(slot, mode) {
+          if (slot !== 1) return;
+          setSoloMode((mode as { mode?: string }).mode ?? "lobby");
+        },
         sendFx() {},
         sendStat() {},
         async endRound() {},
@@ -207,7 +211,6 @@ export default function KioskClient({
   }, []);
 
   function handleSoloPress() {
-    soloStartCbRef.current?.();
     soloInputCbRef.current?.(1, true);
   }
   function handleSoloRelease() {
@@ -216,6 +219,30 @@ export default function KioskClient({
 
   return (
     <>
+      <button
+        type="button"
+        onClick={() => window.SC_toLobby?.()}
+        style={{
+          position: "fixed",
+          top: "max(16px, env(safe-area-inset-top))",
+          left: "max(16px, env(safe-area-inset-left))",
+          zIndex: 50,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          borderRadius: 999,
+          border: "4px solid var(--ink)",
+          background: "var(--cream)",
+          color: "var(--ink)",
+          fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+          fontSize: 15,
+          padding: "8px 16px",
+          boxShadow: "0 5px 0 rgba(0,0,0,.35)",
+          cursor: "pointer",
+        }}
+      >
+        ✕ 나가기
+      </button>
       {needsRotate && (
         <div
           style={{
@@ -373,7 +400,31 @@ export default function KioskClient({
           화면을 한 번 누르면 소리가 켜져요
         </div>
       </div>
-      {solo && (
+      {solo && soloMode === "lobby" && (
+        <button
+          type="button"
+          onClick={() => soloStartCbRef.current?.()}
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: "max(24px, calc(env(safe-area-inset-bottom) + 16px))",
+            transform: "translateX(-50%)",
+            zIndex: 50,
+            width: "min(70vw, 220px)",
+            height: 72,
+            borderRadius: 999,
+            border: "6px solid var(--ink)",
+            background: "var(--o)",
+            color: "#fff",
+            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+            fontSize: 26,
+            boxShadow: "0 8px 0 rgba(0,0,0,.35)",
+          }}
+        >
+          시작
+        </button>
+      )}
+      {solo && (soloMode === "ready" || soloMode === "climb") && (
         <button
           type="button"
           onPointerDown={(e) => {
@@ -389,19 +440,20 @@ export default function KioskClient({
             bottom: "max(24px, calc(env(safe-area-inset-bottom) + 16px))",
             transform: "translateX(-50%)",
             zIndex: 50,
-            width: "min(70vw, 220px)",
-            height: 84,
-            borderRadius: 999,
+            width: 100,
+            height: 100,
+            borderRadius: "50%",
             border: "6px solid var(--ink)",
             background: "var(--o)",
             color: "#fff",
             fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
-            fontSize: 26,
+            fontSize: 36,
+            fontWeight: "bold",
             boxShadow: "0 8px 0 rgba(0,0,0,.35)",
             touchAction: "none",
           }}
         >
-          꾹 누르기
+          G
         </button>
       )}
       {bridgeReady && (

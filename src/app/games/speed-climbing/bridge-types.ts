@@ -27,6 +27,8 @@ declare global {
   interface Window {
     SC_HOST: ScHost;
     SC_PAD: ScPad;
+    /** game.js가 노출하는 "로비로 돌아가기" 함수 — 진행 중인 라운드를 quit 처리하고 로비로 복귀한다 */
+    SC_toLobby?: () => void;
     qrcode: unknown;
   }
 }
