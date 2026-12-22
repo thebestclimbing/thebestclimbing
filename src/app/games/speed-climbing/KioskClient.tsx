@@ -22,9 +22,23 @@ export default function KioskClient({
 } = {}) {
   const [bridgeReady, setBridgeReady] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
+  const [needsRotate, setNeedsRotate] = useState(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    function checkOrientation() {
+      setNeedsRotate(window.innerWidth < 900 && window.innerHeight > window.innerWidth);
+    }
+    checkOrientation();
+    window.addEventListener("resize", checkOrientation);
+    window.addEventListener("orientationchange", checkOrientation);
+    return () => {
+      window.removeEventListener("resize", checkOrientation);
+      window.removeEventListener("orientationchange", checkOrientation);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -207,6 +221,32 @@ export default function KioskClient({
 
   return (
     <>
+      {needsRotate && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 20000,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 20,
+            background: "#1a0f08",
+            color: "#fff",
+            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+            textAlign: "center",
+            padding: 24,
+          }}
+        >
+          <div style={{ fontSize: 64 }}>📱↻</div>
+          <p style={{ fontSize: 24, lineHeight: 1.5 }}>
+            화면을 가로로
+            <br />
+            돌려주세요
+          </p>
+        </div>
+      )}
       {showGreeting && (
         <div
           onClick={() => dismissGreeting()}
