@@ -6,8 +6,6 @@ import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { ScHostPadInfo } from "./bridge-types";
 
-const SOLO_START_BTN_HEIGHT = 36;
-
 function randomRoomCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
@@ -25,7 +23,6 @@ export default function KioskClient({
   const [showGreeting, setShowGreeting] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
   const [soloMode, setSoloMode] = useState("lobby");
-  const [startBtnTop, setStartBtnTop] = useState<number | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
@@ -34,29 +31,12 @@ export default function KioskClient({
     function checkOrientation() {
       setNeedsRotate(window.innerWidth < 900 && window.innerHeight > window.innerWidth);
     }
-    // "시작" 버튼이 로고와 패널 사이 빈 공간에 오도록, 실제로 렌더링된(scale·중앙정렬이
-    // 반영된) #stage의 화면 좌표를 직접 읽어 계산한다 — 고정 비율(%)로는 창 가로세로
-    // 비율에 따라 패널과 겹칠 수 있다.
-    function measureStartBtnTop() {
-      const stage = document.getElementById("stage");
-      if (!stage) return;
-      const rect = stage.getBoundingClientRect();
-      // 버튼의 "아래쪽 끝"이 패널 시작선(stage 좌표 y=250) 위 여백에 오도록, 버튼의
-      // 고정 높이(SOLO_START_BTN_HEIGHT)만큼 위로 올려서 top을 계산한다.
-      setStartBtnTop(rect.top + rect.height * (238 / 1080) - SOLO_START_BTN_HEIGHT);
-    }
-    function handleResize() {
-      checkOrientation();
-      measureStartBtnTop();
-    }
-    handleResize();
-    setTimeout(measureStartBtnTop, 0);
-    setTimeout(measureStartBtnTop, 300);
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("orientationchange", handleResize);
+    checkOrientation();
+    window.addEventListener("resize", checkOrientation);
+    window.addEventListener("orientationchange", checkOrientation);
     return () => {
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("orientationchange", handleResize);
+      window.removeEventListener("resize", checkOrientation);
+      window.removeEventListener("orientationchange", checkOrientation);
     };
   }, []);
 
@@ -410,11 +390,36 @@ export default function KioskClient({
               </li>
             </ol>
           </div>
-          <div id="seats">
+          {/* game.js의 updLobby()가 $('seat1')/$('seat2')를 직접 찾아 조작하므로
+              솔로 모드에서도 DOM에서 제거하면 안 되고, 화면에서만 숨긴다 */}
+          <div id="seats" style={solo ? { display: "none" } : undefined}>
             <div className="seat" id="seat1" />
             <div className="seat" id="seat2" />
           </div>
-          <div id="startHint" />
+          {solo && soloMode === "lobby" && (
+            <button
+              type="button"
+              onClick={() => soloStartCbRef.current?.()}
+              style={{
+                position: "absolute",
+                left: 500,
+                top: 580,
+                width: 920,
+                height: 110,
+                borderRadius: 26,
+                border: "6px solid var(--ink)",
+                background: "var(--o)",
+                color: "#fff",
+                fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
+                fontSize: 48,
+                boxShadow: "0 8px 0 rgba(0,0,0,.35)",
+                cursor: "pointer",
+              }}
+            >
+              시작
+            </button>
+          )}
+          <div id="startHint" style={solo ? { display: "none" } : undefined} />
           <div id="modeSel" />
           <div id="recBoard" className="panel" />
           <button id="setBtn">⚙ 세부 설정 (S)</button>
@@ -425,31 +430,6 @@ export default function KioskClient({
           화면을 한 번 누르면 소리가 켜져요
         </div>
       </div>
-      {solo && soloMode === "lobby" && (
-        <button
-          type="button"
-          onClick={() => soloStartCbRef.current?.()}
-          style={{
-            position: "fixed",
-            top: startBtnTop == null ? "23%" : `${startBtnTop}px`,
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 50,
-            minWidth: 120,
-            height: SOLO_START_BTN_HEIGHT,
-            borderRadius: 999,
-            border: "3px solid var(--ink)",
-            background: "var(--o)",
-            color: "#fff",
-            fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
-            fontSize: 15,
-            padding: "0 20px",
-            boxShadow: "0 5px 0 rgba(0,0,0,.35)",
-          }}
-        >
-          시작
-        </button>
-      )}
       {solo && (soloMode === "ready" || soloMode === "climb") && (
         <button
           type="button"
