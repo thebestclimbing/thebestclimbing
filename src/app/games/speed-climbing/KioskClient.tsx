@@ -6,6 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { ScHostPadInfo } from "./bridge-types";
 
+const GRIP_BTN_SIZE = 76;
+// game.js의 lanesRect(): 2인(NPC 포함) 모드에서 오른쪽 레인 끝이 캔버스(1920px) 기준
+// x=1639 지점이라 거기서부터가 벽이 그려지지 않는 안전지대(관중석 배경)다.
+const WALL_RIGHT_FRACTION = 1639 / 1920;
+
 function randomRoomCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
@@ -25,6 +30,7 @@ export default function KioskClient({
   const [showGreeting, setShowGreeting] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
   const [soloMode, setSoloMode] = useState("lobby");
+  const [gripBtnLeft, setGripBtnLeft] = useState<number | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
@@ -33,12 +39,30 @@ export default function KioskClient({
     function checkOrientation() {
       setNeedsRotate(window.innerWidth < 900 && window.innerHeight > window.innerWidth);
     }
-    checkOrientation();
-    window.addEventListener("resize", checkOrientation);
-    window.addEventListener("orientationchange", checkOrientation);
+    // "G" 버튼이 실제 벽(등반 레인)을 가리지 않도록, #stage의 실제 렌더링 좌표를 읽어
+    // 벽이 그려지지 않는 안전지대(오른쪽 관중석) 안에만 위치시킨다. 터치하기 좋은
+    // 물리적 크기를 유지해야 해서 버튼 자체는 스테이지 스케일을 따르지 않고 뷰포트
+    // 좌표로 고정하되, 위치만 스테이지 폭에 비례해 계산한다.
+    function measureGripBtnLeft() {
+      const stage = document.getElementById("stage");
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const safeZoneStart = rect.left + rect.width * WALL_RIGHT_FRACTION + 12;
+      const left = Math.min(safeZoneStart, window.innerWidth - GRIP_BTN_SIZE - 24);
+      setGripBtnLeft(left);
+    }
+    function handleResize() {
+      checkOrientation();
+      measureGripBtnLeft();
+    }
+    handleResize();
+    setTimeout(measureGripBtnLeft, 0);
+    setTimeout(measureGripBtnLeft, 300);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
     return () => {
-      window.removeEventListener("resize", checkOrientation);
-      window.removeEventListener("orientationchange", checkOrientation);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
     };
   }, []);
 
@@ -444,18 +468,18 @@ export default function KioskClient({
           onPointerLeave={handleSoloRelease}
           style={{
             position: "fixed",
-            left: "50%",
+            left: gripBtnLeft == null ? undefined : `${gripBtnLeft}px`,
+            right: gripBtnLeft == null ? "max(24px, calc(env(safe-area-inset-right) + 16px))" : undefined,
             bottom: "max(24px, calc(env(safe-area-inset-bottom) + 16px))",
-            transform: "translateX(-50%)",
             zIndex: 50,
-            width: 100,
-            height: 100,
+            width: GRIP_BTN_SIZE,
+            height: GRIP_BTN_SIZE,
             borderRadius: "50%",
             border: "6px solid var(--ink)",
             background: "var(--o)",
             color: "#fff",
             fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
-            fontSize: 36,
+            fontSize: 26,
             fontWeight: "bold",
             boxShadow: "0 8px 0 rgba(0,0,0,.35)",
             touchAction: "none",
