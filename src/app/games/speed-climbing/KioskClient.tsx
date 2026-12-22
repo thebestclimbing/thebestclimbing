@@ -20,6 +20,8 @@ export default function KioskClient({
   solo?: { profileId: string; name: string };
 } = {}) {
   const [bridgeReady, setBridgeReady] = useState(false);
+  const [qrLoaded, setQrLoaded] = useState(false);
+  const [bgmLoaded, setBgmLoaded] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
   const [soloMode, setSoloMode] = useState("lobby");
@@ -462,13 +464,24 @@ export default function KioskClient({
           G
         </button>
       )}
+      {/* next/script의 afterInteractive는 로딩 순서를 보장하지 않는다 — game.js가
+          bgm.js의 전역 AUDIO보다 먼저 실행되면 ReferenceError로 전체 부팅 시퀀스가
+          멈춰버려서(모드 선택·랭킹·애니메이션 전부 미표시) onLoad로 순서를 직접 강제한다 */}
       {bridgeReady && (
-        <>
-          <Script src="/games/speed-climbing/vendor/qrcode.js" strategy="afterInteractive" />
-          <Script src="/games/speed-climbing/bgm.js" strategy="afterInteractive" />
-          <Script src="/games/speed-climbing/game.js" strategy="afterInteractive" />
-        </>
+        <Script
+          src="/games/speed-climbing/vendor/qrcode.js"
+          strategy="afterInteractive"
+          onLoad={() => setQrLoaded(true)}
+        />
       )}
+      {qrLoaded && (
+        <Script
+          src="/games/speed-climbing/bgm.js"
+          strategy="afterInteractive"
+          onLoad={() => setBgmLoaded(true)}
+        />
+      )}
+      {bgmLoaded && <Script src="/games/speed-climbing/game.js" strategy="afterInteractive" />}
     </>
   );
 }
