@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { ScHostPadInfo } from "./bridge-types";
 
+const SOLO_START_BTN_HEIGHT = 36;
+
 function randomRoomCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
@@ -23,6 +25,7 @@ export default function KioskClient({
   const [showGreeting, setShowGreeting] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
   const [soloMode, setSoloMode] = useState("lobby");
+  const [startBtnTop, setStartBtnTop] = useState<number | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const soloInputCbRef = useRef<((slot: 1 | 2, down: boolean) => void) | null>(null);
   const soloStartCbRef = useRef<(() => void) | null>(null);
@@ -31,12 +34,29 @@ export default function KioskClient({
     function checkOrientation() {
       setNeedsRotate(window.innerWidth < 900 && window.innerHeight > window.innerWidth);
     }
-    checkOrientation();
-    window.addEventListener("resize", checkOrientation);
-    window.addEventListener("orientationchange", checkOrientation);
+    // "시작" 버튼이 로고와 패널 사이 빈 공간에 오도록, 실제로 렌더링된(scale·중앙정렬이
+    // 반영된) #stage의 화면 좌표를 직접 읽어 계산한다 — 고정 비율(%)로는 창 가로세로
+    // 비율에 따라 패널과 겹칠 수 있다.
+    function measureStartBtnTop() {
+      const stage = document.getElementById("stage");
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      // 버튼의 "아래쪽 끝"이 패널 시작선(stage 좌표 y=250) 위 여백에 오도록, 버튼의
+      // 고정 높이(SOLO_START_BTN_HEIGHT)만큼 위로 올려서 top을 계산한다.
+      setStartBtnTop(rect.top + rect.height * (238 / 1080) - SOLO_START_BTN_HEIGHT);
+    }
+    function handleResize() {
+      checkOrientation();
+      measureStartBtnTop();
+    }
+    handleResize();
+    setTimeout(measureStartBtnTop, 0);
+    setTimeout(measureStartBtnTop, 300);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
     return () => {
-      window.removeEventListener("resize", checkOrientation);
-      window.removeEventListener("orientationchange", checkOrientation);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
     };
   }, []);
 
@@ -63,8 +83,10 @@ export default function KioskClient({
           return "";
         },
         onPadChange(cb) {
-          // 폰 없이 바로 1P 자리에 "입장"한 것으로 취급한다
-          cb(1, { profileId: solo.profileId, name: solo.name });
+          // 폰 없이 바로 1P 자리에 "입장"한 것으로 취급한다.
+          // game.js 자체의 부팅 시퀀스(connect→updLobby→renderRank...)와 같은 콜스택에서
+          // 동기적으로 실행되면 레이스가 생겨 로비 UI가 비어버릴 수 있어 다음 틱으로 미룬다.
+          setTimeout(() => cb(1, { profileId: solo.profileId, name: solo.name }), 0);
         },
         onInput(cb) {
           soloInputCbRef.current = cb;
@@ -409,19 +431,19 @@ export default function KioskClient({
           onClick={() => soloStartCbRef.current?.()}
           style={{
             position: "fixed",
-            top: "calc(23% + env(safe-area-inset-top))",
+            top: startBtnTop == null ? "23%" : `${startBtnTop}px`,
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 50,
-            minWidth: 140,
-            height: 44,
+            minWidth: 120,
+            height: SOLO_START_BTN_HEIGHT,
             borderRadius: 999,
-            border: "4px solid var(--ink)",
+            border: "3px solid var(--ink)",
             background: "var(--o)",
             color: "#fff",
             fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
-            fontSize: 17,
-            padding: "0 24px",
+            fontSize: 15,
+            padding: "0 20px",
             boxShadow: "0 5px 0 rgba(0,0,0,.35)",
           }}
         >
