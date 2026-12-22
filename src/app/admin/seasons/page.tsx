@@ -53,11 +53,16 @@ export default async function AdminSeasonsPage({
     return s.year === todayYear && todayMonth >= s.start_month && todayMonth <= s.end_month;
   }
 
+  function isPast(s: RankSeason) {
+    return s.year < todayYear || (s.year === todayYear && s.end_month < todayMonth);
+  }
+
   const sortedList = [...list].sort((a, b) => {
     if (a.year !== b.year) return b.year - a.year;
     return a.half === "spring" ? -1 : b.half === "spring" ? 1 : 0;
   });
   const activeIds = list.filter((s) => isActive(s)).map((s) => s.id);
+  const coloredIds = list.filter((s) => !isPast(s)).map((s) => s.id);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -90,7 +95,7 @@ export default async function AdminSeasonsPage({
         <AddSeasonModal rankType={rankType} defaultYear={nextYear} />
       </div>
 
-      <SeasonEmblemGrid seasons={sortedList} activeIds={activeIds} />
+      <SeasonEmblemGrid seasons={sortedList} coloredIds={coloredIds} activeIds={activeIds} />
 
       {years.length === 0 && (
         <p className="mt-4 text-[var(--chalk-muted)]">등록된 시즌이 없습니다. 연도를 추가해주세요.</p>
