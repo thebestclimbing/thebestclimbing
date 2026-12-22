@@ -221,7 +221,10 @@ export default function KioskClient({
     <>
       <button
         type="button"
-        onClick={() => window.SC_toLobby?.()}
+        onClick={() => {
+          window.SC_toLobby?.();
+          window.location.href = "/games/speed-climbing";
+        }}
         style={{
           position: "fixed",
           top: "max(16px, env(safe-area-inset-top))",
@@ -406,19 +409,20 @@ export default function KioskClient({
           onClick={() => soloStartCbRef.current?.()}
           style={{
             position: "fixed",
+            top: "calc(23% + env(safe-area-inset-top))",
             left: "50%",
-            bottom: "max(24px, calc(env(safe-area-inset-bottom) + 16px))",
             transform: "translateX(-50%)",
             zIndex: 50,
-            width: "min(70vw, 220px)",
-            height: 72,
+            minWidth: 140,
+            height: 44,
             borderRadius: 999,
-            border: "6px solid var(--ink)",
+            border: "4px solid var(--ink)",
             background: "var(--o)",
             color: "#fff",
             fontFamily: "POP, Pretendard, 'Malgun Gothic', sans-serif",
-            fontSize: 26,
-            boxShadow: "0 8px 0 rgba(0,0,0,.35)",
+            fontSize: 17,
+            padding: "0 24px",
+            boxShadow: "0 5px 0 rgba(0,0,0,.35)",
           }}
         >
           시작
