@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RANK_TYPE_LABELS } from "@/types/database";
 import type { RankSeason, RankType } from "@/types/database";
-import SeasonMonthRangeForm from "./SeasonMonthRangeForm";
+import SeasonYearCard from "./SeasonYearCard";
 import AddYearButton from "./AddYearButton";
 import DeleteYearButton from "./DeleteYearButton";
 
@@ -98,30 +98,12 @@ export default async function AdminSeasonsPage({
                   <DeleteYearButton year={year} seasonIds={seasonsOfYear.map((s) => s.id)} />
                 )}
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {spring && (
-                  <div className="flex flex-col gap-2">
-                    <SeasonMonthRangeForm season={spring} sibling={winter} isActive={isActive(spring)} />
-                    <Link
-                      href={`/admin/seasons/${spring.id}`}
-                      className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-                    >
-                      문제 관리 →
-                    </Link>
-                  </div>
-                )}
-                {winter && (
-                  <div className="flex flex-col gap-2">
-                    <SeasonMonthRangeForm season={winter} sibling={spring} isActive={isActive(winter)} />
-                    <Link
-                      href={`/admin/seasons/${winter.id}`}
-                      className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-                    >
-                      문제 관리 →
-                    </Link>
-                  </div>
-                )}
-              </div>
+              <SeasonYearCard
+                spring={spring}
+                winter={winter}
+                isActiveSpring={spring ? isActive(spring) : false}
+                isActiveWinter={winter ? isActive(winter) : false}
+              />
             </div>
           );
         })}
