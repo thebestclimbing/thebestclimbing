@@ -1,0 +1,41 @@
+@import url(./fonts/pop.css);
+:root{--ink:#4a2a14;--cream:#fff8ea;--pc:#ff7a2f;--g:#45b36b;--y:#ffd23f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;touch-action:none;background:#1d2a44;color:var(--ink);font-family:POP,Pretendard,'Malgun Gothic',sans-serif;word-break:keep-all}
+body{display:flex;flex-direction:column;background:linear-gradient(rgba(40,22,10,.45),rgba(40,22,10,.65)),url(/games/speed-climbing/art/arena.jpg) center/cover #2a1a10}
+#bar{position:relative;display:flex;align-items:center;gap:10px;height:58px;margin:12px 14px 0;padding:0 16px;background:var(--cream);border:4px solid var(--ink);border-radius:20px}
+#badge{padding:2px 12px;border-radius:12px;background:var(--pc);color:#fff;font-size:22px;border:3px solid var(--ink)}
+#conn{flex:1;font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden}
+#lamp{position:absolute;right:16px;top:17px;width:18px;height:18px;border-radius:50%;background:var(--g);border:3px solid var(--ink)}
+#bar.off #lamp{background:#e63946}
+#bar #nkName{position:static;flex:1;font-size:22px;color:var(--ink);max-width:none;font-family:POP,sans-serif}
+main{flex:1;position:relative}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px 18px 22px;text-align:center}
+.scr.on{display:flex}
+h2{font-weight:400;font-size:42px;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+p{font-size:19px;line-height:1.45;word-break:keep-all}
+.hint{font-size:15px;color:#fff;opacity:.7}
+.card{background:var(--cream);border:4px solid var(--ink);box-shadow:0 6px 0 rgba(74,42,20,.5);border-radius:24px;padding:14px 18px;width:min(88vw,360px)}
+.btn{border:4px solid var(--ink);border-radius:22px;background:var(--pc);color:#fff;font:inherit;font-size:28px;padding:14px 30px;box-shadow:0 6px 0 #000a}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #000a}
+.grip{position:relative;width:min(92vw,420px);flex:1;max-height:62vh;min-height:220px;border:6px solid var(--ink);border-radius:44px;background:var(--pc);color:#fff;font:inherit;font-size:46px;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;box-shadow:inset 0 -16px 0 rgba(0,0,0,.2),0 10px 0 #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none}
+.grip small{font-size:22px;-webkit-text-stroke:5px var(--ink)}
+.grip.on{transform:translateY(8px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.2),0 2px 0 #000a;background:var(--g)}
+.grip.ok{background:var(--y)!important}
+.grip.bad{background:#e63946!important}
+.grip.flow{box-shadow:0 0 0 6px #7ff0ff,0 0 40px 10px #7ff0ffaa}
+#stats{display:flex;gap:10px;width:min(92vw,420px)}
+#stats div{flex:1;background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:6px 0;font-size:16px}
+#stats b{display:block;font-weight:400;font-size:32px}
+#judge{height:44px;font-size:38px;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+#prac{width:min(70vw,250px);height:min(70vw,250px);background:#f3cf9f url(/games/speed-climbing/art/wall_tile.jpg) center/50%;border:4px solid var(--ink);border-radius:24px}
+#pracGrip{flex:none;height:110px;min-height:0;font-size:30px}
+#pracMsg{height:30px;font-size:24px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+#cnt{font-size:120px;color:var(--y);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;line-height:1}
+.res .rec{font-size:62px;color:var(--pc);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;line-height:1.1}
+.res .rec small{font-size:26px}
+.res .row{display:flex;justify-content:space-between;height:34px;align-items:center;padding:0 12px;margin-top:6px;border-radius:10px;background:#fff;font-size:17px}
+.res .rib{display:inline-block;margin-bottom:8px;padding:4px 18px;border-radius:12px;background:var(--y);border:3px solid var(--ink);font-size:24px}
+.res .rkp{margin-top:10px;padding:8px 10px;border-radius:14px;background:var(--y);border:3px solid var(--ink);font-size:19px}
+.res .rkp b{font-weight:400;color:#d0451b;font-size:24px}
+#flash{position:fixed;inset:0;opacity:0;pointer-events:none}

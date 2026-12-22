@@ -2,13 +2,20 @@
 
 ## 배경
 
-`/Users/han/Downloads/스피드 클라이밍` 폴더에 있는 로컬 파이썬 프로젝트를 체육관 웹사이트(thebestclimbing)에 이식한다. 원본은 "파이썬 게임"이 아니라, 실제 게임 로직·렌더링·배경음악은 전부 클라이언트 JS(`public/game.js`, `public/bgm.js`, Canvas + WebAudio)로 짜여 있고, Python(`server.py`)은 다음 세 가지 역할만 한다.
+`/Users/han/Downloads/스피드 클라이밍 2` 폴더에 있는 로컬 파이썬 프로젝트(최신 업데이트판 — 원래의 `/Users/han/Downloads/스피드 클라이밍` 폴더에서 게임 모드가 3개로 늘고 PC 키보드 테스트 조작이 제거된 버전)를 체육관 웹사이트(thebestclimbing)에 이식한다. 원본은 "파이썬 게임"이 아니라, 실제 게임 로직·렌더링·배경음악은 전부 클라이언트 JS(`public/game.js`, `public/bgm.js`, Canvas + WebAudio)로 짜여 있고, Python(`server.py`)은 다음 세 가지 역할만 한다.
 
 1. 정적 파일 서빙
 2. 대형화면(host)과 휴대폰 컨트롤러(pad) 사이의 입력 중계 (자체 구현 WebSocket 서버)
-3. 플레이 기록 저장 (로컬 CSV/JSONL 파일)
+3. 플레이 기록 저장 (모드별로 분리된 로컬 CSV/JSONL 파일)
 
 오프라인 매장 설치형 구조라, 휴대폰은 QR코드를 찍어 들어와 "버튼 하나"로 조작하는 컨트롤러 역할만 하고, 실제 레이스 화면은 큰 화면(PC/모니터)에서만 보인다. 이 구조와 기본 조작·판정 규칙은 그대로 가져가되, 서버 역할(②, ③)만 이 사이트의 인프라(Next.js + Supabase)에 맞게 재구현한다.
+
+게임은 **3가지 모드**가 있고 로비에서 전환할 수 있다 (버튼 또는 키보드 M):
+- **스피드**: 정해진 15m 루트를 누가 더 빨리 오르는지 (최대 60초, 랭킹은 완등 시간)
+- **마라톤**: 끝없는 벽. 한 번이라도 실수하면 탈락. 점수 = 최고 높이×100 + 버틴 시간×10. NPC 없음
+- **루트 파인딩**: 여러 갈래로 갈라지는 홀드에서 가장 빠른 길을 찾아 버저까지 (최대 90초). NPC는 최적 경로를 따라감
+
+조작은 전부 휴대폰으로만 한다 — 원본 v1에 있던 "PC 키보드로 테스트하기"(스페이스바·Enter) 기능은 v2에서 완전히 제거됐다.
 
 ## 범위
 
@@ -16,8 +23,8 @@
 
 - 체육관에 설치된 **키오스크용 모니터/TV 한 대**(로그인 불필요, `/attendance` 키오스크와 같은 성격)에서 게임 큰 화면을 띄우는 페이지
 - 회원이 **각자 자기 휴대폰으로 QR을 찍어** 로그인 후 컨트롤러로 참여하는 페이지
-- 참여자의 기존 Supabase 로그인(프로필)과 연계된 랭킹/기록 저장
-- 원본 게임의 조작·판정·연출(회전, PERFECT/GOOD/MISS, FLOW, 체크포인트, NPC, 배경음악)은 **변경 없이 그대로 포팅**
+- 참여자의 기존 Supabase 로그인(프로필)과 연계된 랭킹/기록 저장, **모드별로 분리된 랭킹**
+- 원본 게임의 3개 모드 조작·판정·연출(회전, PERFECT/GOOD/MISS, FLOW, 체크포인트, NPC, 배경음악, 모드 선택 UI)은 **변경 없이 그대로 포팅**
 
 ### 제외 (이번 범위 아님)
 
@@ -56,15 +63,16 @@
 ### 기록 저장 (원본 `records.py`/`central.py` → Supabase)
 
 - 로컬 파일(CSV/JSONL) 저장과 매장 간 통합 전송(`central.py`) 로직은 전부 제거.
-- 새 Supabase 테이블 **`speed_climbing_plays`**: `id`, `profile_id`(→ `profiles.id`), `is_completed`, `time_sec`, `height_m`, `split5_sec`, `split10_sec`, `perfect_count`, `good_count`, `miss_count`, `falls_count`, `max_combo`, `flow_count`, `false_start`, `played_at`(기본값 `now()`).
-- 레이스가 끝나면 **키오스크(비로그인 상태)가** 각 플레이어의 결과를 모아 Next.js API Route(`POST /api/speed-climbing/records`)로 보내고, 그 라우트가 `admin.ts`(service role) 클라이언트로 insert한다 — `/api/attendance`와 동일한 "비로그인 키오스크 + admin client" 패턴.
-- 랭킹 조회(`GET /api/speed-climbing/records` 또는 서버 컴포넌트에서 직접 조회)는 오늘 TOP10 / 역대 TOP10을 원본과 동일한 기준(완등자는 빠른 기록 순 위, 미완등자는 높이 순 아래)으로 보여준다. NPC 기록은애초에 DB에 저장하지 않는다 (원본처럼 랭킹 제외).
+- 원본은 모드마다 완전히 별도의 폴더(`records/스피드클라이밍`, `records/스피드클라이밍 마라톤`, `records/스피드클라이밍 루트파인딩`)에 저장하지만, 우리는 이 프로젝트의 기존 관례(`rank_seasons.rank_type`처럼 한 테이블 + 구분 컬럼)를 따라 **테이블 하나 + `game_mode` 컬럼**으로 합친다.
+- 새 Supabase 테이블 **`speed_climbing_plays`**: `id`, `profile_id`(→ `profiles.id`), `game_mode`(`'speed'|'marathon'|'route'`), `is_completed`, `time_sec`, `height_m`, `split5_sec`, `split10_sec`, `perfect_count`, `good_count`, `miss_count`, `falls_count`, `max_combo`, `flow_count`, `false_start`, `grabs_count`(루트 파인딩: 잡은 홀드 수), `best_hops`(루트 파인딩: 가장 빠른 길의 홀드 수), `played_at`(기본값 `now()`). 모드별로 쓰지 않는 컬럼은 NULL.
+- 레이스가 끝나면 **키오스크(비로그인 상태)가** 각 플레이어의 결과를 모아 Next.js API Route(`POST /api/speed-climbing/records`, `game_mode`를 body에 포함)로 보내고, 그 라우트가 `admin.ts`(service role) 클라이언트로 insert한다 — `/api/attendance`와 동일한 "비로그인 키오스크 + admin client" 패턴.
+- 랭킹 조회(`GET /api/speed-climbing/records?mode=speed|marathon|route`)는 **모드별로 따로** 오늘 TOP10 / 역대 TOP10을 보여준다. 점수 계산도 모드마다 다르다 — 스피드·루트 파인딩은 완등자는 빠른 기록 순 위·미완등자는 높이 순 아래, 마라톤은 `높이×100 + 버틴시간×10`. NPC 기록은 애초에 DB에 저장하지 않는다 (원본처럼 랭킹 제외).
 
 ### 변경 없이 그대로 포팅하는 부분
 
-- `public/game.js`의 레이스 로직 전체: 벽 생성(`buildRoute`), 회전 속도(`omega`), 판정(`release`), FLOW, 체크포인트, NPC 난이도, 설정값(`TMAX`, `R`, `WALL` 등)
+- `public/game.js`의 레이스 로직 전체: 3개 모드의 벽 생성(`buildRoute`/`buildMaze`), 회전 속도(`periodAt`), 판정(`release`), FLOW, 체크포인트, 루트 파인딩 최단경로 계산(`routePlan`), NPC 난이도, 설정값
 - `public/bgm.js` 배경음악·효과음 (파일 없이 WebAudio로 직접 연주, 서버 의존 없음)
-- PC 키보드 테스트 모드(1P 스페이스바, 2P Enter) — 폰 없이 개발 중 디버그용으로 유지
+- 로비의 모드 선택 UI·키보드 단축키(Esc 처음으로, S 세부 설정, M 모드 전환, 결과 화면 Enter/클릭으로 바로 넘기기) — 이 키들은 게임 "조작"이 아니라 진행용이라 v2에서도 유지됨
 
 ## 데이터 흐름 요약
 
@@ -79,9 +87,9 @@
    4. 버튼 입력 → 채널 broadcast
 [키오스크]
    5. 입력 받아 게임 진행 → 레이스 종료
-   6. 결과를 POST /api/speed-climbing/records 로 전송
+   6. 결과를 POST /api/speed-climbing/records 로 전송 (game_mode 포함)
 [API Route]
-   7. admin client로 speed_climbing_plays 에 각 플레이어 profile_id와 함께 insert
+   7. admin client로 speed_climbing_plays 에 각 플레이어 profile_id·game_mode와 함께 insert
 [키오스크]
    8. 갱신된 랭킹 조회해 로비 화면에 표시, 새 방 코드 생성 후 1번으로
 ```

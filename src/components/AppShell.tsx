@@ -210,8 +210,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isAuthPage = pathname === "/login" || pathname === "/member/register";
   const isShopPage = pathname.startsWith("/shop");
+  const isGamePage = pathname.startsWith("/games/speed-climbing");
   const hideTabBar =
     isShopPage ||
+    isGamePage ||
     pathname.startsWith("/admin") ||
     isAuthPage ||
     pathname.startsWith("/board/") ||
@@ -435,13 +437,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       {/* 상단 메뉴바 - 데스크톱 (출석체크 PC, 쇼핑몰에서는 숨김) */}
-      {pathname !== "/attendance" && !isShopPage && (
+      {pathname !== "/attendance" && !isShopPage && !isGamePage && (
       <header className="sticky top-0 z-50 hidden border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur md:block">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 lg:max-w-5xl lg:px-6 lg:py-4 xl:max-w-6xl xl:px-8">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold text-[var(--chalk)] lg:text-xl xl:text-2xl">
-            <Image src="/favicon.png" alt="" width={28} height={28} className="shrink-0 rounded-md lg:h-8 lg:w-8" />
-            BestClimb
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-2 text-lg font-bold text-[var(--chalk)] lg:text-xl xl:text-2xl">
+              <Image src="/favicon.png" alt="" width={28} height={28} className="shrink-0 rounded-md lg:h-8 lg:w-8" />
+              BestClimb
+            </Link>
+            <a
+              href="/games/speed-climbing"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)] transition hover:bg-[var(--primary)]/20"
+            >
+              <Image src="/games/speed-climbing/art/hold_star.png" alt="" width={16} height={16} />
+              게임
+            </a>
+          </div>
           <nav className="flex items-center gap-5 lg:gap-6">
             {navLinks}
             {isAdmin && (
@@ -505,11 +518,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* 상단 메뉴바 - 모바일: 햄버거 + 로고 (쇼핑몰에서는 숨김) */}
-      {!isShopPage && <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 pt-[var(--safe-area-top)] md:hidden">
-        <Link href="/" className="flex items-center gap-2 text-base font-bold text-[var(--chalk)]">
-          <Image src="/favicon.png" alt="" width={24} height={24} className="shrink-0 rounded-md" />
-          BestClimb
-        </Link>
+      {!isShopPage && !isGamePage && <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 pt-[var(--safe-area-top)] md:hidden">
+        <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 text-base font-bold text-[var(--chalk)]">
+            <Image src="/favicon.png" alt="" width={24} height={24} className="shrink-0 rounded-md" />
+            BestClimb
+          </Link>
+          <a
+            href="/games/speed-climbing"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--primary)]"
+          >
+            <Image src="/games/speed-climbing/art/hold_star.png" alt="" width={14} height={14} />
+            게임
+          </a>
+        </div>
         <div className="flex items-center gap-2">
           {user ? (
             <Link
@@ -541,7 +565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>}
 
       {/* 모바일 전체 메뉴 드로어 */}
-      {!isShopPage && <AnimatePresence>
+      {!isShopPage && !isGamePage && <AnimatePresence>
         {menuOpen && (
           <>
             <motion.div
@@ -758,7 +782,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>}
 
-      {isShopPage ? children : (
+      {isShopPage || isGamePage ? children : (
         <main className="mx-auto max-w-4xl px-4 pb-8 md:pb-0 lg:max-w-5xl lg:px-6 lg:pb-10 xl:max-w-6xl xl:px-8 xl:pb-12">
           {children}
         </main>
