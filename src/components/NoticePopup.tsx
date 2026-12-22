@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 const STORAGE_KEY = "notice_popup_shown";
 
 export function NoticePopup() {
+  const pathname = usePathname();
+  const isGamePage = pathname.startsWith("/games/speed-climbing");
   const [notice, setNotice] = useState<{ id: string; title: string; body: string } | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (isGamePage) return;
     if (sessionStorage.getItem(STORAGE_KEY) === "1") return;
     const supabase = createClient();
     supabase
@@ -26,7 +30,7 @@ export function NoticePopup() {
           setOpen(true);
         }
       });
-  }, []);
+  }, [isGamePage]);
 
   useEffect(() => {
     if (open) {
@@ -42,7 +46,7 @@ export function NoticePopup() {
     setOpen(false);
   }
 
-  if (!open || !notice) return null;
+  if (!open || !notice || isGamePage) return null;
 
   return (
     <div
