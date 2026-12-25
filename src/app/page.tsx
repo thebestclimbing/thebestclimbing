@@ -303,9 +303,9 @@ export default function Home() {
           </section>
 
           {/* 시즌 배너 */}
-          <div className="order-first flex flex-col justify-center rounded-2xl border border-[var(--primary)]/40 bg-gradient-to-r from-[var(--primary)]/15 to-transparent px-4 py-3">
-            <p className="text-sm font-bold text-[var(--chalk)]">{currentSeasonLabel ?? "시즌"}</p>
-            <p className="text-xs text-[var(--chalk-muted)]">
+          <div className="order-first flex flex-col justify-center rounded-2xl border border-[#1E40AF] bg-linear-to-r from-[#1D4ED8] to-[#172F72] px-4 py-3">
+            <p className="text-sm font-bold text-white">{currentSeasonLabel ?? "시즌"}</p>
+            <p className="text-xs text-blue-100">
               {currentSeasonLabel ? `현재 ${currentSeasonLabel} 시즌 진행중입니다` : "시즌 정보를 불러오는 중입니다"}
             </p>
           </div>
