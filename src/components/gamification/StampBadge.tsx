@@ -13,12 +13,12 @@ const SCALLOP = (() => {
   return points.join(" ");
 })();
 
-function palette(grade: string): { ring: string; face: string; tint: string } {
+function palette(grade: string): { ring: string; face: string } {
   const rank = gradeRank(grade);
-  if (rank >= gradeRank("12a")) return { ring: "#8b5cf6", face: "#f1ebff", tint: "sepia(1) saturate(2.6) hue-rotate(215deg)" };
-  if (rank >= gradeRank("11a")) return { ring: "#f0653e", face: "#ffece5", tint: "sepia(1) saturate(3) hue-rotate(330deg)" };
-  if (rank >= gradeRank("10c")) return { ring: "#f5b301", face: "#fff3cf", tint: "sepia(1) saturate(2.6) hue-rotate(5deg)" };
-  return { ring: "#2fae6d", face: "#dff5e8", tint: "sepia(1) saturate(2.2) hue-rotate(95deg)" };
+  if (rank >= gradeRank("12a")) return { ring: "#8b5cf6", face: "#f1ebff" };
+  if (rank >= gradeRank("11a")) return { ring: "#f0653e", face: "#ffece5" };
+  if (rank >= gradeRank("10c")) return { ring: "#f5b301", face: "#fff3cf" };
+  return { ring: "#2fae6d", face: "#dff5e8" };
 }
 
 export function StampBadge({ name, grade, stampKey, count = 0, pending = false, className = "w-20" }: {
@@ -49,13 +49,13 @@ export function StampBadge({ name, grade, stampKey, count = 0, pending = false, 
       </svg>
       {art ? (
         <Image
-          src={art.src}
+          src={art}
           alt=""
           width={120}
           height={120}
           unoptimized
           className="absolute left-1/2 top-1/2 w-[60%] -translate-x-1/2 -translate-y-1/2"
-          style={{ filter: done ? (art.color ? undefined : color.tint) : art.color ? "grayscale(1) opacity(.5)" : undefined }}
+          style={{ filter: done ? undefined : "grayscale(1) opacity(.5)" }}
         />
       ) : (
         <span
@@ -66,14 +66,16 @@ export function StampBadge({ name, grade, stampKey, count = 0, pending = false, 
           {name.trim().slice(0, 2)}
         </span>
       )}
-      {done && (
+      {done && (pending ? (
         <span
           aria-hidden
-          className={`absolute bottom-0 right-[-4%] flex h-[42%] w-[42%] -rotate-12 items-center justify-center rounded-full border-[length:2cqw] border-white font-display text-[16cqw] text-white ${pending ? "bg-[#94a39b]" : "bg-[#e5383b]"}`}
+          className="absolute bottom-0 right-[-4%] flex h-[42%] w-[42%] -rotate-12 items-center justify-center rounded-full border-[length:2cqw] border-white bg-[#94a39b] font-display text-[16cqw] text-white"
         >
-          {pending ? "대기" : "완등"}
+          대기
         </span>
-      )}
+      ) : (
+        <Image src="/gamification/brand/done.webp" alt="" width={120} height={120} unoptimized className="absolute bottom-[-2%] right-[-6%] w-[46%] -rotate-12" />
+      ))}
       {count > 1 && (
         <span
           aria-hidden
@@ -92,7 +94,7 @@ export function StampIcon({ name, stampKey, className = "h-12 w-12" }: { name: s
   return (
     <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-muted)] ${className}`}>
       {art
-        ? <Image src={art.src} alt="" width={80} height={80} unoptimized className="h-[80%] w-[80%] object-contain" />
+        ? <Image src={art} alt="" width={80} height={80} unoptimized className="h-[80%] w-[80%] object-contain" />
         : <span className="text-[13px] font-bold text-[var(--primary)]">{name.trim().slice(0, 2)}</span>}
     </span>
   );

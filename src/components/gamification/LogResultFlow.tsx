@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { MISSED_IMAGES, routeMotion } from "@/lib/gamification/art";
+import { routeMotion } from "@/lib/gamification/art";
+import { SCENES } from "@/lib/gamification/scenes";
 import type { LogResult } from "@/lib/gamification/types";
-import type { ClimberType } from "@/types/database";
 import { AchievementScene } from "./AchievementScene";
-import { Climber } from "./Climber";
 import { CompletionMotion } from "./CompletionMotion";
 import { Pill, Scene, sceneButton } from "./Scene";
+import { SceneStage } from "./SceneStage";
 import { StampBadge } from "./StampBadge";
 
 /**
@@ -156,7 +155,9 @@ export function LogResultFlow({ result, onClose, onRetry, homeLink = false }: {
           </>
         }
       >
-        <MissedPicture climberType={result.climberType} />
+        <div className="absolute inset-0 overflow-hidden md:relative md:h-[380px] md:w-full md:rounded-[20px]">
+          <SceneStage name="missed" scene={SCENES.missed} climberType={result.climberType} />
+        </div>
         <Pill>다음엔 꼭</Pill>
         <h2 className={`${outlined} md:hidden`}>아깝다!</h2>
       </Scene>
@@ -172,22 +173,6 @@ export function LogResultFlow({ result, onClose, onRetry, homeLink = false }: {
 
 /** 그림 위에 얹는 테두리 글자 */
 const outlined = "relative z-10 mt-2 font-display text-[40px] leading-[50px] text-white [paint-order:stroke_fill] [-webkit-text-stroke:8px_#3b2415]";
-
-function MissedPicture({ climberType }: { climberType: ClimberType | null }) {
-  const image = MISSED_IMAGES[climberType ?? "female"];
-  return (
-    <div className="absolute inset-0 overflow-hidden md:relative md:h-[380px] md:w-full md:rounded-[20px]">
-      {image ? <Image src={image} alt="" fill unoptimized className="object-cover object-bottom" /> : (
-        <>
-          <Image src="/gamification/wall.webp" alt="" fill unoptimized className="object-cover object-[60%_70%]" />
-          <motion.div className="absolute inset-x-0 bottom-[6%] flex justify-center" initial={{ y: -160, rotate: -30 }} animate={{ y: [-160, 0, -18, 0], rotate: [-30, 8, 0, 0] }} transition={{ duration: 0.9 }}>
-            <Climber type={climberType} pose="oops" className="h-56 w-auto" />
-          </motion.div>
-        </>
-      )}
-    </div>
-  );
-}
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (

@@ -8,7 +8,7 @@ export function ChallengeBadge({ badgeKey, title, achieved = true, className = "
   achieved?: boolean;
   className?: string;
 }) {
-  const art = badgeArt(badgeKey);
+  const art = badgeArt(badgeKey, achieved);
   if (!art) {
     return (
       <span
@@ -25,6 +25,5 @@ export function ChallengeBadge({ badgeKey, title, achieved = true, className = "
       </span>
     );
   }
-  const filter = achieved ? (art.color ? undefined : "sepia(1) saturate(2.4) hue-rotate(-8deg)") : art.color ? "grayscale(1) opacity(.45)" : undefined;
-  return <Image src={art.src} alt={title} width={198} height={225} unoptimized className={`shrink-0 object-contain ${className}`} style={{ filter }} />;
+  return <Image src={art} alt={title} width={370} height={420} unoptimized className={`shrink-0 object-contain ${className}`} />;
 }
