@@ -147,8 +147,18 @@ export interface FreeBoardPost {
   author_id: string;
   title: string;
   body: string;
+  /** 사진과 완등 카드. 모양은 src/lib/community/media.ts */
+  media: unknown[];
   created_at: string;
   updated_at: string;
+}
+
+export interface FreeBoardComment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
 }
 
 export interface Notice {

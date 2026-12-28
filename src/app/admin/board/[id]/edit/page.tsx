@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import BoardWriteForm from "@/app/board/BoardWriteForm";
+import BoardEditForm from "./BoardEditForm";
 
 export default async function AdminBoardEditPage({
   params,
@@ -31,7 +31,7 @@ export default async function AdminBoardEditPage({
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">게시글 수정</h1>
-      <BoardWriteForm authorId={user.id} post={post} redirectTo="/admin/board" />
+      <BoardEditForm post={post} />
       <p className="mt-6">
         <Link
           href="/admin/board"

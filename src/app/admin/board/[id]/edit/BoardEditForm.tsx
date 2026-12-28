@@ -6,24 +6,14 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { SubmitButton } from "@/components/SubmitButton";
 
-type PostInitial = { id: string; title: string; body: string };
+const LIST = "/admin/board";
 
-export default function BoardWriteForm({
-  authorId,
-  post,
-  redirectTo,
-}: {
-  authorId: string;
-  post?: PostInitial;
-  redirectTo?: string;
-}) {
+export default function BoardEditForm({ post }: { post: { id: string; title: string; body: string } }) {
   const router = useRouter();
-  const [title, setTitle] = useState(post?.title ?? "");
-  const [body, setBody] = useState(post?.body ?? "");
+  const [title, setTitle] = useState(post.title);
+  const [body, setBody] = useState(post.body);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const isEdit = Boolean(post?.id);
-  const listPath = redirectTo ?? "/board";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,30 +23,16 @@ export default function BoardWriteForm({
     }
     setError("");
     setLoading(true);
-    const supabase = createClient();
-    if (isEdit) {
-      const { error: err } = await supabase
-        .from("free_board_posts")
-        .update({ title: title.trim(), body: body.trim() })
-        .eq("id", post!.id);
-      setLoading(false);
-      if (err) {
-        setError(err.message);
-        return;
-      }
-    } else {
-      const { error: err } = await supabase.from("free_board_posts").insert({
-        author_id: authorId,
-        title: title.trim(),
-        body: body.trim(),
-      });
-      setLoading(false);
-      if (err) {
-        setError(err.message);
-        return;
-      }
+    const { error: err } = await createClient()
+      .from("free_board_posts")
+      .update({ title: title.trim(), body: body.trim() })
+      .eq("id", post.id);
+    setLoading(false);
+    if (err) {
+      setError(err.message);
+      return;
     }
-    router.push(listPath);
+    router.push(LIST);
     router.refresh();
   }
 
@@ -74,12 +50,12 @@ export default function BoardWriteForm({
       <div className="flex gap-2">
         <SubmitButton
           loading={loading}
-          loadingLabel={isEdit ? "수정 중..." : "등록 중..."}
+          loadingLabel="수정 중..."
           className="btn-primary disabled:pointer-events-none"
         >
-          {isEdit ? "수정" : "등록"}
+          수정
         </SubmitButton>
-        <Link href={listPath} className="btn-outline inline-block px-4 py-3 text-center text-sm">
+        <Link href={LIST} className="btn-outline inline-block px-4 py-3 text-center text-sm">
           취소
         </Link>
       </div>

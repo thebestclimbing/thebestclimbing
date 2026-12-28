@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateKST } from "@/lib/date";
-import { BoardPostDeleteButton } from "./BoardPostDeleteButton";
+import { DeleteStoryButton } from "@/components/community/DeleteStoryButton";
 
 type Row = {
   id: string;
@@ -99,7 +99,7 @@ export default async function AdminBoardPage() {
                       >
                         수정
                       </Link>
-                      <BoardPostDeleteButton postId={row.id} />
+                      <DeleteStoryButton kind="text" id={row.id} after="/admin/board" className="text-sm text-red-600 hover:underline disabled:opacity-50" />
                     </div>
                   </td>
                 </tr>

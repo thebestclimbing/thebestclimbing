@@ -5,9 +5,6 @@ import Link from "next/link";
  * 제거 여부가 정해지면 docs/renewal/removed-features.md 와 함께 정리한다.
  */
 const LINKS = [
-  { href: "/events", label: "이벤트" },
-  { href: "/board", label: "게시판" },
-  { href: "/feed", label: "피드" },
   { href: "/gallery", label: "사진첩" },
   { href: "/exercise/members", label: "회원 운동일지" },
   { href: "/statistics/route-holds", label: "루트별 평균 홀드수" },

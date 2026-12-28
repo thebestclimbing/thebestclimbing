@@ -25,7 +25,7 @@ const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
   "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
   "/statistics/route-holds", "/statistics/route-completions",
-  "/notice", "/events", "/board", "/feed", "/gallery", "/member", "/reservation",
+  "/notice", "/board", "/gallery", "/member", "/reservation",
 ];
 
 /** 휴대폰 상단 제목. 탭 화면은 큰 제목, 하위 화면(up이 있는 것)은 뒤로가기와 제목을 보여준다. */
@@ -40,12 +40,12 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/statistics\/members\//, title: "회원", up: "/statistics/ranking" },
   { match: /^\/statistics\/kings$/, title: "이달의 기록왕", up: "/statistics/ranking" },
   { match: /^\/statistics/, title: "랭킹" },
-  { match: /^\/(notice|events|board|feed|gallery)$/, title: "커뮤니티" },
+  { match: /^\/(notice|board|gallery)$/, title: "커뮤니티" },
   { match: /^\/notice\//, title: "공지", up: "/notice" },
-  { match: /^\/events\//, title: "이벤트", up: "/events" },
-  { match: /^\/(board|feed|gallery)\/new$/, title: "글쓰기", up: "/board" },
+  { match: /^\/events\//, title: "이벤트", up: "/notice" },
+  { match: /^\/(board|gallery)\/new$/, title: "글쓰기", up: "/board" },
   { match: /^\/board\//, title: "자유글", up: "/board" },
-  { match: /^\/feed\//, title: "사진", up: "/feed" },
+  { match: /^\/feed\//, title: "사진", up: "/board" },
   { match: /^\/gallery\//, title: "사진", up: "/gallery" },
   { match: /^\/member$/, title: "마이", up: "/" },
   { match: /^\/member\/title$/, title: "칭호 바꾸기", up: "/member" },

@@ -7,6 +7,7 @@ import {
   ChallengeSection, GameBanner, KingsCard, MyRankCard, NewsSection, RankList, StampSection,
   type King, type NewsItem, type RankRow,
 } from "@/components/home/HomeSections";
+import { shortMonthDay } from "@/lib/date";
 import { newLogHref } from "@/lib/new-log-href";
 
 type Notice = { id: string; title: string; created_at: string };
@@ -16,14 +17,9 @@ type Leader = { id: string; name: string; count: number };
 const getJson = (url: string) =>
   fetch(url, { cache: "no-store" }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
 
-const monthDay = (iso: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" }).formatToParts(new Date(iso));
-  return `${parts.find((p) => p.type === "month")?.value}.${parts.find((p) => p.type === "day")?.value}`;
-};
-
 /** 등반공지, 센터공지, 이벤트를 하나씩. 빈 종류가 있으면 최신 공지로 3개를 채운다. */
 function mergeNews(center: Notice[], climbing: Notice[], events: ActiveEvent[]): NewsItem[] {
-  const toItem = (tag: string) => (n: Notice) => ({ id: n.id, href: `/notice/${n.id}`, tag, title: n.title, date: monthDay(n.created_at), at: n.created_at });
+  const toItem = (tag: string) => (n: Notice) => ({ id: n.id, href: `/notice/${n.id}`, tag, title: n.title, date: shortMonthDay(n.created_at), at: n.created_at });
   const c = center.map(toItem("센터"));
   const m = climbing.map(toItem("등반"));
   const event = events.slice(0, 1).map((e) => ({ id: e.id, href: `/events/${e.id}`, tag: "이벤트", title: e.title, date: "진행 중" }));
