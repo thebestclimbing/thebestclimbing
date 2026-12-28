@@ -1,7 +1,8 @@
-import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
+import { AdminFrame, AdminTitle } from "@/app/admin/AdminFrame";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
-import OutdoorRouteEditForm from "./OutdoorRouteEditForm";
+import OutdoorRouteForm from "../../OutdoorRouteForm";
 
 export default async function AdminOutdoorRouteEditPage({
   params,
@@ -9,16 +10,8 @@ export default async function AdminOutdoorRouteEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminPage(`/admin/outdoor-routes/${id}/edit`);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/admin/outdoor-routes/" + id + "/edit");
-
-  const { data: myProfile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (myProfile?.role !== "admin") redirect("/");
 
   const { data: route, error } = await supabase
     .from("outdoor_routes")
@@ -29,14 +22,9 @@ export default async function AdminOutdoorRouteEditPage({
   if (error || !route) notFound();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">외벽문제 수정</h1>
-      <OutdoorRouteEditForm route={route} />
-      <p className="mt-6">
-        <Link href="/admin/outdoor-routes" className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]">
-          목록으로
-        </Link>
-      </p>
-    </div>
+    <AdminFrame current="outdoor-routes">
+      <AdminTitle>외벽문제 수정</AdminTitle>
+      <OutdoorRouteForm route={route} />
+    </AdminFrame>
   );
 }

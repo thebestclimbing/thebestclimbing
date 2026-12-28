@@ -1,141 +1,70 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AttendButton } from "@/components/community/AttendButton";
+import { Comments } from "@/components/community/Comments";
+import { card } from "@/components/ui/kit";
+import { ATTEND, parseNoticeInfo } from "@/lib/community/notice-info";
+import { loadComments } from "@/lib/community/server";
+import { formatMonthDay, toISODateKST } from "@/lib/date";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTimeKST } from "@/lib/date";
-import { NoticeCommentSection } from "./NoticeCommentSection";
-import { DispatchDisplay } from "./DispatchDisplay";
+import { DispatchDisplay, type Dispatch } from "./DispatchDisplay";
 
-export default async function NoticeDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+type OneOrMany<T> = T | T[] | null;
+const one = <T,>(v: OneOrMany<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v);
+
+async function loadDispatches(supabase: Awaited<ReturnType<typeof createClient>>, noticeId: string): Promise<Dispatch[]> {
+  const { data } = await supabase
+    .from("notice_dispatches")
+    .select("id, vehicle:member_vehicles(model, owner:profiles(name)), passengers:dispatch_passengers(profile:profiles(name))")
+    .eq("notice_id", noticeId);
+  type Row = {
+    vehicle: OneOrMany<{ model: string; owner: OneOrMany<{ name: string }> }>;
+    passengers: { profile: OneOrMany<{ name: string }> }[] | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map((d) => {
+    const vehicle = one(d.vehicle);
+    return {
+      vehicleModel: vehicle?.model ?? "",
+      ownerName: one(vehicle?.owner ?? null)?.name ?? "",
+      passengerNames: (d.passengers ?? []).flatMap((p) => one(p.profile)?.name || []),
+    };
+  });
+}
+
+export default async function NoticeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data: notice, error } = await supabase
-    .from("notices")
-    .select(
-      `
-      id,
-      title,
-      body,
-      notice_type,
-      created_at,
-      author:profiles(id, name)
-    `
-    )
-    .eq("id", id)
-    .single();
+  const { data: notice } = await supabase.from("notices").select("id, title, body, notice_type, created_at").eq("id", id).maybeSingle();
+  if (!notice) notFound();
 
-  if (error || !notice) notFound();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: comments } = await supabase
-    .from("notice_comments")
-    .select(
-      `
-      id,
-      body,
-      created_at,
-      author:profiles(id, name)
-    `
-    )
-    .eq("notice_id", id)
-    .order("created_at", { ascending: true });
-
-  const row = notice as unknown as {
-    id: string;
-    title: string;
-    body: string;
-    notice_type: "센터공지" | "등반공지";
-    created_at: string;
-    author: { id: string; name: string } | { id: string; name: string }[] | null;
-  };
-  const author = Array.isArray(row.author) ? row.author[0] : row.author;
-
-  type CommentRow = {
-    id: string;
-    body: string;
-    created_at: string;
-    author: { id: string; name: string } | { id: string; name: string }[] | null;
-  };
-  const commentList = (comments ?? []).map((c) => ({
-    id: c.id,
-    body: c.body,
-    created_at: c.created_at,
-    author: (c as unknown as CommentRow).author,
-  }));
-
-  let dispatchDisplayList: { vehicleModel: string; ownerName: string; passengerNames: string[] }[] = [];
-  if (row.notice_type === "등반공지") {
-    const { data: dispatchRows } = await supabase
-      .from("notice_dispatches")
-      .select(
-        `
-        id,
-        vehicle:member_vehicles(model, owner:profiles(name)),
-        passengers:dispatch_passengers(profile:profiles(name))
-      `
-      )
-      .eq("notice_id", id);
-
-    type DispatchRow = {
-      id: string;
-      vehicle:
-        | { model: string; owner: { name: string } | { name: string }[] | null }
-        | { model: string; owner: { name: string } | { name: string }[] | null }[]
-        | null;
-      passengers: { profile: { name: string } | { name: string }[] | null }[] | null;
-    };
-    dispatchDisplayList = (dispatchRows ?? []).map((d) => {
-      const r = d as unknown as DispatchRow;
-      const vehicle = Array.isArray(r.vehicle) ? r.vehicle[0] : r.vehicle;
-      const owner = vehicle ? (Array.isArray(vehicle.owner) ? vehicle.owner[0] : vehicle.owner) : null;
-      const passengerNames = (r.passengers ?? [])
-        .map((p) => {
-          const profile = Array.isArray(p.profile) ? p.profile[0] : p.profile;
-          return profile?.name ?? "";
-        })
-        .filter(Boolean);
-      return {
-        vehicleModel: vehicle?.model ?? "",
-        ownerName: owner?.name ?? "",
-        passengerNames,
-      };
-    });
-  }
+  const climbing = notice.notice_type === "등반공지";
+  const [{ data: { user } }, comments, dispatches] = await Promise.all([
+    supabase.auth.getUser(),
+    loadComments(createAdminClient(), "notice", id),
+    climbing ? loadDispatches(supabase, id) : [],
+  ]);
+  const { info, rest } = climbing ? parseNoticeInfo(notice.body ?? "") : { info: [], rest: (notice.body ?? "").trim() };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <article className="card rounded-2xl p-6">
-        <h1 className="mb-4 text-2xl font-bold text-[var(--chalk)]">
-          {row.title}
-        </h1>
-        <div className="mb-4 flex gap-4 text-sm text-[var(--chalk-muted)]">
-          <span>작성자: {author?.name ?? "-"}</span>
-          <span>작성일자: {formatDateTimeKST(row.created_at)}</span>
-        </div>
-        <div className="whitespace-pre-wrap text-[var(--chalk)]">
-          {row.body || "(내용 없음)"}
-        </div>
-      </article>
-
-      {row.notice_type === "등반공지" && <DispatchDisplay dispatches={dispatchDisplayList} />}
-
-      <NoticeCommentSection
-        noticeId={id}
-        initialComments={commentList}
-        isLoggedIn={!!user}
-      />
-
-      <p className="mt-6">
-        <Link
-          href="/notice"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          목록으로
-        </Link>
-      </p>
-    </div>
+    <article className="mx-auto flex max-w-[800px] flex-col gap-4 pb-6 md:gap-5 md:py-9">
+      <header>
+        <p className="text-[13px] text-[var(--chalk-muted)]">{notice.notice_type ?? "센터공지"} · {formatMonthDay(toISODateKST(notice.created_at))}</p>
+        <h1 className="mt-3 break-keep font-display text-[25px] leading-[1.3] text-[var(--chalk)] md:mt-4 md:text-[36px]">{notice.title}</h1>
+      </header>
+      {info.length > 0 && (
+        <dl className={`${card} px-[18px] py-2 md:grid md:grid-cols-3 md:gap-4 md:p-[22px]`}>
+          {info.map((i) => (
+            <div key={i.label} className="flex min-h-[46px] items-center justify-between gap-4 border-[#e3e9e5] py-2.5 text-[14px] not-last:border-b md:block md:min-h-0 md:border-0! md:py-0">
+              <dt className="shrink-0 font-semibold text-[var(--chalk)] md:text-[13px] md:font-normal md:text-[var(--chalk-muted)]">{i.label}</dt>
+              <dd className="break-keep text-right font-semibold text-[var(--chalk)] md:mt-2 md:text-left md:text-[17px]">{i.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {rest && <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.7] text-[var(--chalk)]">{rest}</p>}
+      {climbing && <AttendButton noticeId={id} loggedIn={!!user} attending={comments.some((c) => c.author.id === user?.id && c.body === ATTEND)} />}
+      <DispatchDisplay dispatches={dispatches} />
+      <Comments target="notice" id={id} comments={comments} viewerId={user?.id ?? null} loginNext={`/notice/${id}`} />
+    </article>
   );
 }

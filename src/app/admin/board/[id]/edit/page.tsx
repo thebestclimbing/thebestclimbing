@@ -1,7 +1,8 @@
-import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
+import { AdminFrame, AdminTitle } from "../../../AdminFrame";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
-import BoardWriteForm from "@/app/board/BoardWriteForm";
+import BoardEditForm from "./BoardEditForm";
 
 export default async function AdminBoardEditPage({
   params,
@@ -9,16 +10,8 @@ export default async function AdminBoardEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminPage(`/admin/board/${id}/edit`);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/admin/board/" + id + "/edit");
-
-  const { data: myProfile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (myProfile?.role !== "admin") redirect("/");
 
   const { data: post, error } = await supabase
     .from("free_board_posts")
@@ -29,17 +22,9 @@ export default async function AdminBoardEditPage({
   if (error || !post) notFound();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">게시글 수정</h1>
-      <BoardWriteForm authorId={user.id} post={post} redirectTo="/admin/board" />
-      <p className="mt-6">
-        <Link
-          href="/admin/board"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          목록으로
-        </Link>
-      </p>
-    </div>
+    <AdminFrame current="board">
+      <AdminTitle>자유글 수정</AdminTitle>
+      <BoardEditForm post={post} />
+    </AdminFrame>
   );
 }

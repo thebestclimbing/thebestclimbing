@@ -1,27 +1,21 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { loadClimbLogs } from "@/lib/climb-logs";
+import { countsAsStamp } from "@/lib/gamification/evaluate";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import BoardWriteForm from "../BoardWriteForm";
+import StoryForm from "./StoryForm";
 
-export default async function BoardNewPage() {
+export default async function StoryNewPage({ searchParams }: { searchParams: Promise<{ type?: string; log?: string }> }) {
+  const { type, log } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/board/new");
-
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">
-        자유게시판 글쓰기
-      </h1>
-      <BoardWriteForm authorId={user.id} />
-      <p className="mt-6">
-        <Link
-          href="/board"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          목록으로
-        </Link>
-      </p>
-    </div>
-  );
+  const logs = await loadClimbLogs(createAdminClient(), "indoor", user.id);
+  // 완등 화면의 "자랑하기"로 왔으면 그 기록을 맨 앞에 둔다
+  const climbs = logs
+    .filter((l) => countsAsStamp(l.status))
+    .sort((a, b) => Number(b.id === log) - Number(a.id === log))
+    .slice(0, 10)
+    .map((l) => ({ id: l.id, name: l.name, stampKey: l.stampKey, date: l.loggedAt.slice(0, 10) }));
+  return <StoryForm initialKind={type === "photo" || type === "climb" ? type : "text"} climbs={climbs} />;
 }

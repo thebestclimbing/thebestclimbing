@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EmptyNote } from "@/components/ui/kit";
 import { getExerciseLogsForStatistics } from "@/lib/statistics-logs";
 import { GRADE_VALUES, GRADE_DETAILS } from "@/types/database";
 import { RouteCompletionsClient } from "./RouteCompletionsClient";
@@ -79,28 +79,10 @@ export default async function RouteCompletionsStatsPage() {
     });
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold text-[var(--chalk)]">
-        루트별 완등 통계
-      </h1>
-      <p className="mb-6 text-sm text-[var(--chalk-muted)]">
-        루트별 완등 수 및 일지등록수 (높은 난이도 순) · 완등 수 클릭 시 회원 목록 확인
-      </p>
-
-      <RouteCompletionsClient stats={stats} />
-
-      {stats.length === 0 && (
-        <p className="mt-2 text-[var(--chalk-muted)]">데이터 없음</p>
-      )}
-
-      <p className="mt-6">
-        <Link
-          href="/statistics"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          통계 목록
-        </Link>
-      </p>
+    <div className="mx-auto max-w-[1080px] pb-6 md:py-9">
+      <h1 className="hidden font-display text-[27px] text-[var(--chalk)] md:block">루트별 완등</h1>
+      <p className="mb-4 text-[14px] text-[var(--chalk-muted)] md:mt-1">난이도가 높은 순서예요. 숫자를 누르면 회원 목록이 나와요</p>
+      {stats.length === 0 ? <EmptyNote>아직 기록이 없어요</EmptyNote> : <RouteCompletionsClient stats={stats} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
-import Link from 'next/link'
-import { redirect, notFound } from 'next/navigation'
+import { AdminFrame, AdminTitle } from "@/app/admin/AdminFrame";
+import { notFound } from 'next/navigation'
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from '@/lib/supabase/server'
 import { EventForm } from '../../EventForm'
 
@@ -9,12 +10,8 @@ export default async function AdminEventEditPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  await requireAdminPage(`/admin/events/${id}/edit`);
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect(`/login?next=/admin/events/${id}/edit`)
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role !== 'admin') redirect('/')
 
   const [{ data: event }, { data: routes }, { data: eventRoutes }, { data: activeEvents }] = await Promise.all([
     supabase.from('events')
@@ -42,12 +39,9 @@ export default async function AdminEventEditPage({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">이벤트 수정</h1>
+    <AdminFrame current="notices">
+      <AdminTitle>이벤트 수정</AdminTitle>
       <EventForm routes={routes ?? []} event={initial} busyRouteIds={busyRouteIds} />
-      <p className="mt-6">
-        <Link href="/admin/events" className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]">목록으로</Link>
-      </p>
-    </div>
-  )
+    </AdminFrame>
+  );
 }

@@ -1,9 +1,10 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getTodayISOKST } from '@/lib/date'
 import { NextResponse } from 'next/server'
 
 export async function GET() {
   const supabase = createAdminClient()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getTodayISOKST()
   const { data } = await supabase
     .from('events')
     .select('id, title, prize_description, start_date, end_date')

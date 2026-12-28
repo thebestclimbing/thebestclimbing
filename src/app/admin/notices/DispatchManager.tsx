@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { card, Select, smallButton } from "@/components/ui/kit";
+import { MemberPicker } from "@/components/ui/MemberPicker";
 
 export interface DispatchVehicleOption {
   id: string;
@@ -63,164 +65,41 @@ export function DispatchManager({
   }
 
   return (
-    <div className="mt-2 rounded-xl border border-[var(--border)] p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-[var(--chalk)]">배차 관리</h3>
-        <select
-          value=""
-          onChange={(e) => addVehicle(e.target.value)}
-          className="input-base w-auto text-sm"
-        >
-          <option value="">+ 차량 추가</option>
-          {selectableVehicles.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.ownerName} — {v.model} ({v.seatCount}인승)
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {dispatches.length === 0 && (
-        <p className="text-sm text-[var(--chalk-muted)]">추가된 차량이 없습니다.</p>
-      )}
-
-      <div className="grid gap-3">
+    <section className={`${card} p-[18px] md:p-[22px]`}>
+      <h2 className="mb-3 text-[18px] font-semibold text-[var(--chalk)]">배차 관리</h2>
+      <Select aria-label="차량 추가" value="" onChange={(e) => addVehicle(e.target.value)}>
+        <option value="">+ 차량 추가</option>
+        {selectableVehicles.map((v) => <option key={v.id} value={v.id}>{v.ownerName} · {v.model} ({v.seatCount}인승)</option>)}
+      </Select>
+      {dispatches.length === 0 && <p className="mt-3 text-[14px] text-[var(--chalk-muted)]">추가한 차량이 없어요</p>}
+      <ul className="divide-y divide-[#e3e9e5]">
         {dispatches.map((entry) => {
           const vehicle = availableVehicles.find((v) => v.id === entry.vehicleId);
           if (!vehicle) return null;
-          const isOverCapacity = entry.passengerIds.length > vehicle.seatCount;
-          const selectableMembers = availableMembers.filter(
-            (m) => !assignedMemberIds.has(m.id)
-          );
           return (
-            <div key={entry.vehicleId} className="rounded-lg bg-[var(--surface-muted)] p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[var(--chalk)]">
-                  {vehicle.ownerName} — {vehicle.model} ({entry.passengerIds.length}/{vehicle.seatCount}인승)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeVehicle(entry.vehicleId)}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  차량 제거
-                </button>
+            <li key={entry.vehicleId} className="py-4 last:pb-0">
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 text-[15px] font-semibold text-[var(--chalk)]">{vehicle.ownerName} · {vehicle.model} <span className="whitespace-nowrap text-[13px] font-normal text-[var(--chalk-muted)]">{entry.passengerIds.length}/{vehicle.seatCount}명</span></p>
+                <button type="button" onClick={() => removeVehicle(entry.vehicleId)} className={smallButton.danger}>차량 제거</button>
               </div>
-              {isOverCapacity && (
-                <p className="mt-1 text-xs text-amber-500">
-                  탑승 인원이 좌석수({vehicle.seatCount}석)를 초과했습니다.
-                </p>
+              {entry.passengerIds.length > vehicle.seatCount && <p role="alert" className="mt-1 text-[13px] text-[#d63b40]">탑승 인원이 좌석 수({vehicle.seatCount}석)를 넘었어요</p>}
+              {entry.passengerIds.length > 0 && (
+                <ul className="mt-2.5 flex flex-wrap gap-2">
+                  {entry.passengerIds.map((pid) => {
+                    const name = availableMembers.find((m) => m.id === pid)?.name ?? "알수없음";
+                    return (
+                      <li key={pid} className="inline-flex h-9 items-center rounded-full bg-[var(--primary-muted)] pl-3.5 text-[13px] font-semibold text-[var(--primary)]">
+                        {name}<button type="button" onClick={() => removePassenger(entry.vehicleId, pid)} aria-label={`${name} 빼기`} className="flex h-9 w-9 items-center justify-center"><X className="h-3.5 w-3.5" aria-hidden /></button>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {entry.passengerIds.map((pid) => {
-                  const member = availableMembers.find((m) => m.id === pid);
-                  return (
-                    <span
-                      key={pid}
-                      className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-muted)] px-2.5 py-1 text-xs text-[var(--chalk)]"
-                    >
-                      {member?.name ?? "알수없음"}
-                      <button
-                        type="button"
-                        onClick={() => removePassenger(entry.vehicleId, pid)}
-                        className="text-[var(--chalk-muted)] hover:text-red-600"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  );
-                })}
-              </div>
-              <PassengerCombobox
-                members={selectableMembers}
-                onSelect={(profileId) => addPassenger(entry.vehicleId, profileId)}
-              />
-            </div>
+              <div className="mt-2.5"><MemberPicker members={availableMembers.filter((m) => !assignedMemberIds.has(m.id))} onSelect={(m) => addPassenger(entry.vehicleId, m.id)} label={`${vehicle.model} 탑승자`} placeholder="+ 탑승자 검색" /></div>
+            </li>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-function PassengerCombobox({
-  members,
-  onSelect,
-}: {
-  members: DispatchMemberOption[];
-  onSelect: (profileId: string) => void;
-}) {
-  const [inputValue, setInputValue] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const filtered = useMemo(() => {
-    const q = inputValue.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter((m) => m.name.toLowerCase().includes(q));
-  }, [members, inputValue]);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setIsOpen(false);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  function handleSelect(member: DispatchMemberOption) {
-    onSelect(member.id);
-    setInputValue("");
-    setIsOpen(false);
-  }
-
-  return (
-    <div className="relative mt-2 w-48" ref={containerRef}>
-      <input
-        type="text"
-        value={inputValue}
-        onChange={(e) => {
-          setInputValue(e.target.value);
-          setIsOpen(true);
-        }}
-        onFocus={() => setIsOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (filtered.length > 0) {
-              handleSelect(filtered[0]);
-            } else {
-              setInputValue("");
-            }
-          }
-        }}
-        placeholder="+ 탑승자 검색"
-        className="input-base w-full text-sm"
-        autoComplete="off"
-      />
-      {isOpen && filtered.length > 0 && (
-        <ul
-          className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
-          role="listbox"
-        >
-          {filtered.map((m) => (
-            <li
-              key={m.id}
-              role="option"
-              aria-selected={false}
-              onClick={() => handleSelect(m)}
-              className="cursor-pointer px-3 py-1.5 text-sm text-[var(--chalk)] hover:bg-[var(--surface-muted)]"
-            >
-              {m.name}
-            </li>
-          ))}
-        </ul>
-      )}
-      {isOpen && inputValue && filtered.length === 0 && (
-        <p className="absolute z-10 mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--chalk-muted)] shadow-lg">
-          일치하는 회원이 없습니다.
-        </p>
-      )}
-    </div>
+      </ul>
+    </section>
   );
 }

@@ -54,3 +54,46 @@ export function formatDateKST(iso: string): string {
   const date = iso.includes("T") ? new Date(iso) : new Date(iso + "T12:00:00");
   return date.toLocaleDateString("ko-KR", { timeZone: TZ });
 }
+
+/** YYYY-MM-DD → "12월 23일". 올해가 아니면 연도를 붙인다. */
+export function formatMonthDay(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  const text = `${m}월 ${d}일`;
+  return y === Number(getTodayISOKST().slice(0, 4)) ? text : `${y}년 ${text}`;
+}
+
+/** 이번 달부터 거꾸로 n개월 (YYYY-MM) */
+export function lastMonths(n: number): string[] {
+  const [y, m] = getTodayISOKST().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
+}
+
+/** YYYY-MM → 그 달의 1일과 말일 */
+export function monthRange(month: string): { start: string; end: string } {
+  const [y, m] = month.split("-").map(Number);
+  return { start: `${month}-01`, end: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+}
+
+/** ISO 타임스탬프 → 한국 날짜 YYYY-MM-DD */
+export function toISODateKST(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+
+/** ISO 타임스탬프 → "10.12". 올해가 아니면 "2025.10.12" */
+export function shortMonthDay(iso: string): string {
+  const [y, m, d] = toISODateKST(iso).split("-").map(Number);
+  return y === Number(getTodayISOKST().slice(0, 4)) ? `${m}.${d}` : `${y}.${m}.${d}`;
+}
+
+/** ISO 타임스탬프 → "오늘", "어제", "9월 19일" */
+export function formatDayAgo(iso: string): string {
+  const day = toISODateKST(iso);
+  const diff = Math.round((Date.parse(getTodayISOKST()) - Date.parse(day)) / 86_400_000);
+  return diff === 0 ? "오늘" : diff === 1 ? "어제" : formatMonthDay(day);
+}
+
+/** "12월 1일~31일", 달이 다르면 "12월 1일~1월 5일" */
+export function formatPeriod(start: string, end: string): string {
+  const last = start.slice(0, 7) === end.slice(0, 7) ? `${Number(end.slice(8, 10))}일` : formatMonthDay(end);
+  return `${formatMonthDay(start)}~${last}`;
+}
