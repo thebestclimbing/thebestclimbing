@@ -1,9 +1,10 @@
 /**
  * 캐릭터·스탬프·배지 그림 목록.
- * 지금 그림은 디자인 시안(디자인.png)에서 잘라낸 임시본이다.
- * 원본 파일이 오면 public/gamification 아래 같은 이름으로 덮어쓰면 된다.
+ * 디자이너가 준 애셋.png에서 잘라냈다. 교체하려면 public/gamification 아래 같은 이름으로 덮어쓰면 된다.
+ * 아직 쓰지 않는 그림은 design-assets/gamification 에 있다.
  */
 import type { ClimberType } from "@/types/database";
+import { SCENES, type SceneArt } from "./scenes";
 
 export const CLIMBER_LABELS: Record<ClimberType, { name: string; color: string }> = {
   female: { name: "여자 클라이머", color: "코랄" },
@@ -60,17 +61,13 @@ export const STAMP_NAMES: Record<string, string> = {
   s46: "저승길",
 };
 
-/** 컬러 그림이 있는 스탬프. 나머지는 회색 그림에 색을 입혀 보여준다. */
-const COLOR_STAMPS = new Set(["s01", "s02", "s03", "s05", "s23", "s24"]);
-
-const normalize = (name: string) => name.replace(/\s+/g, "").toLowerCase();
-const STAMP_BY_NAME = new Map(Object.entries(STAMP_NAMES).map(([key, name]) => [normalize(name), key]));
+/** 띄어쓰기와 뒤에 붙은 괄호는 무시한다. 예: "어무이(c/d)" -> "어무이" */
+const normalize = (name: string) => name.replace(/\(.*?\)/g, "").replace(/\s+/g, "").toLowerCase();
+const KEY_BY_NAME = new Map(Object.entries(STAMP_NAMES).map(([key, name]) => [normalize(name), key]));
 
 export function stampArt(stampKey: string | null | undefined, routeName: string) {
-  const key = stampKey && STAMP_NAMES[stampKey] ? stampKey : STAMP_BY_NAME.get(normalize(routeName));
-  if (!key) return null;
-  const color = COLOR_STAMPS.has(key);
-  return { src: `/gamification/stamps/${color ? key.replace("s", "c") : key}.webp`, color };
+  const key = stampKey && STAMP_NAMES[stampKey] ? stampKey : KEY_BY_NAME.get(normalize(routeName));
+  return key ? `/gamification/stamps/${key}.webp` : null;
 }
 
 /** 배지 키 -> 시안의 칭호 이름 */
@@ -90,27 +87,27 @@ export const BADGE_NAMES: Record<string, string> = {
   b13: "시작이 반",
 };
 
-const COLOR_BADGES: Record<string, string> = { b01: "b01", b02: "b02", b03: "b03", b04: "c04", b05: "c05", b07: "c07", b09: "c09", b10: "c10", b11: "c11" };
-
-export function badgeArt(badgeKey: string | null | undefined) {
-  if (!badgeKey) return null;
-  const score = /^score([0-4])$/.exec(badgeKey);
-  if (score) return { src: `/gamification/badges/${badgeKey}.webp`, color: Number(score[1]) < 2 };
-  if (!BADGE_NAMES[badgeKey]) return null;
-  const file = COLOR_BADGES[badgeKey];
-  return { src: `/gamification/badges/${file ?? badgeKey}.webp`, color: !!file };
+export function badgeArt(badgeKey: string | null | undefined, achieved = true) {
+  if (!badgeKey || !(BADGE_NAMES[badgeKey] || /^score[0-4]$/.test(badgeKey))) return null;
+  return `/gamification/badges/${badgeKey}${achieved ? "" : "-off"}.webp`;
 }
 
-/** 완등 모션. 내 캐릭터용 전용 그림이 없으면 캐릭터가 뛰어오르는 기본 모션이 나온다. */
-export const MOTIONS: Record<string, { label: string; caption: string; images?: Partial<Record<ClimberType, string>>; routeName?: string }> = {
-  default: { label: "기본 모션", caption: "끝까지 올라간 사람" },
-  gum: { label: "껌", caption: "한번 붙으면 안 떨어지는 사람", images: { male: "/gamification/motion/gum.webp" }, routeName: "껌" },
+export interface Motion {
+  /** 전용 장면이 없는 기본 모션은 "default" */
+  key: string;
+  label: string;
+  caption: string;
+  scene?: SceneArt;
+}
+
+const DEFAULT_MOTION: Motion = { key: "default", label: "기본 모션", caption: "끝까지 올라간 사람" };
+
+/** 완등 모션. 코스에 motion_key가 없으면 이름이 같은 장면, 그것도 없으면 캐릭터가 뛰어오르는 기본 모션이 나온다. */
+export const MOTIONS: Record<string, Motion> = {
+  default: DEFAULT_MOTION,
+  ...Object.fromEntries(Object.entries(STAMP_NAMES).map(([key, label]) => [key, { key, label, caption: SCENES[key].caption, scene: SCENES[key] }])),
 };
 
-export function routeMotion(motionKey: string | null | undefined, routeName: string) {
-  if (motionKey && MOTIONS[motionKey]) return MOTIONS[motionKey];
-  return Object.values(MOTIONS).find((m) => m.routeName === routeName.trim()) ?? MOTIONS.default;
+export function routeMotion(motionKey: string | null | undefined, routeName: string): Motion {
+  return MOTIONS[motionKey ?? ""] ?? MOTIONS[KEY_BY_NAME.get(normalize(routeName)) ?? ""] ?? DEFAULT_MOTION;
 }
-
-/** "아깝다!" 화면 그림. 없으면 암벽 배경 위에 캐릭터가 나온다. */
-export const MISSED_IMAGES: Partial<Record<ClimberType, string>> = { female: "/gamification/motion/missed-female.webp" };

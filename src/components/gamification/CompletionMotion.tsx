@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { routeMotion } from "@/lib/gamification/art";
 import type { ClimberType } from "@/types/database";
 import { Climber } from "./Climber";
+import { SceneStage } from "./SceneStage";
 
 const COLORS = ["#ffcf33", "#ff6b6b", "#4dabf7", "#b197fc", "#69db7c", "#ff922b"];
 /** 렌더마다 바뀌지 않도록 정해 둔 색종이 위치 */
@@ -15,7 +15,7 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
   turn: i % 2 ? 260 : -260,
 }));
 
-/** 완등 모션 (약 3초). 코스 전용 그림이 있으면 그 그림, 없으면 내 캐릭터가 나온다. */
+/** 완등 모션 (약 3초). 코스 전용 장면이 있으면 그 장면, 없으면 내 캐릭터가 나온다. */
 export function CompletionMotion({ motionKey, routeName, climberType, className = "" }: {
   motionKey: string | null;
   routeName: string;
@@ -23,22 +23,15 @@ export function CompletionMotion({ motionKey, routeName, climberType, className 
   className?: string;
 }) {
   const still = useReducedMotion();
-  const image = climberType ? routeMotion(motionKey, routeName).images?.[climberType] : undefined;
+  const { key, scene } = routeMotion(motionKey, routeName);
   return (
     <div className={`relative overflow-hidden bg-gradient-to-b from-[#a9dfc0] to-[#5cb887] ${className}`}>
-      {image ? (
-        <motion.div
-          className="absolute inset-0"
-          initial={still ? false : { scale: 0.3, opacity: 0 }}
-          animate={still ? undefined : { scale: [0.3, 1.18, 0.98, 1.06, 1.02], opacity: 1 }}
-          transition={{ duration: 2.4, times: [0, 0.25, 0.45, 0.7, 1] }}
-        >
-          <Image src={image} alt="" fill unoptimized className="object-cover" />
-        </motion.div>
+      {scene ? (
+        <SceneStage key={key} name={key} scene={scene} climberType={climberType} />
       ) : (
         <div className="absolute inset-0 flex items-end justify-center">
           <motion.div
-            className="flex h-[88%] items-center"
+            className="flex h-[72%] items-center"
             initial={still ? false : { y: "110%" }}
             animate={still ? undefined : { y: ["110%", "-8%", "0%", "-10%", "0%", "-6%", "0%"], rotate: [0, -4, 0, 5, 0, -3, 0] }}
             transition={{ duration: 2.8, times: [0, 0.28, 0.42, 0.56, 0.7, 0.84, 1] }}

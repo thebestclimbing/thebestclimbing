@@ -4,12 +4,12 @@ import type { ClimberType } from "@/types/database";
 export type ClimberPose = "wave" | "cheer" | "oops";
 
 const SIZES: Record<`${ClimberType}-${ClimberPose}`, [number, number]> = {
-  "female-wave": [201, 299],
-  "female-cheer": [191, 268],
-  "female-oops": [200, 299],
-  "male-wave": [158, 298],
-  "male-cheer": [167, 262],
-  "male-oops": [224, 288],
+  "female-wave": [321, 478],
+  "female-cheer": [339, 477],
+  "female-oops": [403, 477],
+  "male-wave": [253, 476],
+  "male-cheer": [303, 477],
+  "male-oops": [370, 476],
 };
 
 /** 내 캐릭터. 그림을 교체하려면 public/gamification/climber 의 파일만 바꾸면 된다. */
@@ -45,7 +45,7 @@ export function ClimberFace({ type, className = "" }: { type: ClimberType; class
         height={SIZES[`${type}-wave`][1]}
         unoptimized
         className="absolute max-w-none"
-        style={type === "female" ? { width: "150%", left: "-22%", top: "2%" } : { width: "150%", left: "-28%", top: "-14%" }}
+        style={type === "female" ? { width: "142%", left: "-20%", top: "4%" } : { width: "122%", left: "-13%", top: "-3%" }}
       />
     </span>
   );

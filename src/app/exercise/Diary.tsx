@@ -86,7 +86,7 @@ export default async function Diary({ kind }: { kind: LogKind }) {
             <section className={`${card} p-[18px] text-center`}>
               <span className="relative block h-[120px] overflow-hidden rounded-[18px] md:h-[170px]">
                 <Image src="/gamification/wall.webp" alt="" fill unoptimized sizes="520px" className="object-cover object-[50%_53%]" />
-                <Image src="/gamification/climber/female-cheer.webp" alt="" width={191} height={268} unoptimized className="absolute bottom-1 left-1/2 h-[92%] w-auto -translate-x-1/2" />
+                <Image src="/gamification/climber/female-cheer.webp" alt="" width={339} height={477} unoptimized className="absolute bottom-1 left-1/2 h-[92%] w-auto -translate-x-1/2" />
               </span>
               <h2 className="mt-4 text-[18px] font-semibold text-[var(--chalk)]">아직 {outdoor ? "외벽 " : ""}기록이 없어요</h2>
               <p className="mt-2 text-[14px] text-[var(--chalk-muted)]">{outdoor ? "첫 외벽왕에 도전해보세요" : "첫 코스에 도전해보세요"}</p>
