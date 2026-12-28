@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { EmptyNote, Segmented } from "@/components/ui/kit";
+import { AdminFrame, AdminTitle } from "../AdminFrame";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { RANK_TYPE_LABELS } from "@/types/database";
 import type { RankSeason, RankType } from "@/types/database";
@@ -14,16 +15,8 @@ export default async function AdminSeasonsPage({
   const { type } = await searchParams;
   const rankType: RankType = type === "outdoor" ? "outdoor" : "indoor";
 
+  await requireAdminPage("/admin/seasons");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/admin/seasons");
-
-  const { data: myProfile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (myProfile?.role !== "admin") redirect("/");
 
   const { data: seasons, error } = await supabase
     .from("rank_seasons")
@@ -31,14 +24,7 @@ export default async function AdminSeasonsPage({
     .eq("rank_type", rankType)
     .order("year", { ascending: false });
 
-  if (error) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold">시즌관리</h1>
-        <p className="text-red-600">{error.message}</p>
-      </div>
-    );
-  }
+  if (error) throw error;
 
   const list = (seasons ?? []) as RankSeason[];
   const years = Array.from(new Set(list.map((s) => s.year))).sort((a, b) => b - a);
@@ -65,50 +51,10 @@ export default async function AdminSeasonsPage({
   const coloredIds = list.filter((s) => !isPast(s)).map((s) => s.id);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">시즌관리</h1>
-
-      <div className="mb-6 flex gap-2">
-        <Link
-          href="/admin/seasons?type=indoor"
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-            rankType === "indoor"
-              ? "bg-[var(--chalk)] text-[var(--surface)]"
-              : "border border-[var(--border)] text-[var(--chalk-muted)]"
-          }`}
-        >
-          {RANK_TYPE_LABELS.indoor}
-        </Link>
-        <Link
-          href="/admin/seasons?type=outdoor"
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-            rankType === "outdoor"
-              ? "bg-[var(--chalk)] text-[var(--surface)]"
-              : "border border-[var(--border)] text-[var(--chalk-muted)]"
-          }`}
-        >
-          {RANK_TYPE_LABELS.outdoor}
-        </Link>
-      </div>
-
-      <div className="mb-6">
-        <AddSeasonModal rankType={rankType} defaultYear={nextYear} />
-      </div>
-
-      <SeasonEmblemGrid seasons={sortedList} coloredIds={coloredIds} activeIds={activeIds} />
-
-      {years.length === 0 && (
-        <p className="mt-4 text-[var(--chalk-muted)]">등록된 시즌이 없습니다. 연도를 추가해주세요.</p>
-      )}
-
-      <p className="mt-6">
-        <Link
-          href="/admin"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          관리자 홈
-        </Link>
-      </p>
-    </div>
+    <AdminFrame current="seasons">
+      <AdminTitle note="진행 중이거나 앞으로 올 시즌을 누르면 기간과 문제를 바꿀 수 있어요" action={<AddSeasonModal rankType={rankType} defaultYear={nextYear} />}>시즌</AdminTitle>
+      <Segmented label="랭크 종류" value={rankType} className="mb-4 md:max-w-[360px]" items={(["indoor", "outdoor"] as const).map((key) => ({ key, label: RANK_TYPE_LABELS[key], href: `/admin/seasons?type=${key}` }))} />
+      {list.length === 0 ? <EmptyNote>등록된 시즌이 없어요</EmptyNote> : <SeasonEmblemGrid key={rankType} seasons={sortedList} coloredIds={coloredIds} activeIds={activeIds} />}
+    </AdminFrame>
   );
 }

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_KR } from "next/font/google";
+import { Jua, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import { SplashProvider } from "@/components/SplashProvider";
 import { AppShell } from "@/components/AppShell";
+import { GamificationGate } from "@/components/gamification/GamificationGate";
 import { NoticePopup } from "@/components/NoticePopup";
 
 const notoSans = Noto_Sans_KR({
@@ -10,6 +11,9 @@ const notoSans = Noto_Sans_KR({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
+
+/** 시안의 제목 글꼴 */
+const jua = Jua({ variable: "--font-climb-display", weight: "400", preload: false });
 
 export const metadata: Metadata = {
   title: "베스트클라이밍",
@@ -35,7 +39,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#22c55e",
+  themeColor: "#117c46",
 };
 
 export default function RootLayout({
@@ -44,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={notoSans.variable}>
+    <html lang="ko" className={`${notoSans.variable} ${jua.variable}`}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -54,6 +58,7 @@ export default function RootLayout({
         <SplashProvider>
           <AppShell>{children}</AppShell>
           <NoticePopup />
+          <GamificationGate />
         </SplashProvider>
       </body>
     </html>

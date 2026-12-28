@@ -1,21 +1,14 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { EmptyNote, ListCard, ListRow, Tag } from "@/components/ui/kit";
+import { AdminFrame, AdminTitle } from "../AdminFrame";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { WALL_TYPE_LABELS, OUTDOOR_WALL_TYPE_LABELS, OUTDOOR_LOCATION_LABELS, HOLD_COLOR_LABELS, formatGrade } from "@/types/database";
 import type { GradeDetail, GradeValue, OutdoorLocation, OutdoorWallType, HoldColor } from "@/types/database";
-import { CompletionConfirmButton } from "./CompletionConfirmButton";
+import { CompletionReviewButtons } from "./CompletionReviewButtons";
 
 export default async function AdminCompletionsPage() {
+  await requireAdminPage("/admin/completions");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/admin/completions");
-
-  const { data: myProfile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (myProfile?.role !== "admin") redirect("/");
 
   const { data: logsRaw } = await supabase
     .from("exercise_logs")
@@ -96,86 +89,26 @@ export default async function AdminCompletionsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">
-        회원 완등관리
-      </h1>
-      <p className="mb-4 text-sm text-[var(--chalk-muted)]">
-        회원이 완등요청한 기록을 조회하고 완등완료 처리합니다.
-      </p>
-      <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
-        <table className="w-full min-w-[400px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-[var(--border)]">
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)] whitespace-nowrap">날짜</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">구분</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">회원</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">문제</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">난이도</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">동작</th>
-            </tr>
-          </thead>
-          <tbody>
-            {allRows.map((r) => {
-              if (r.kind === "indoor") {
-                const grade = formatGrade(r.route.grade_value, r.route.grade_detail);
-                const wallLabel =
-                  WALL_TYPE_LABELS[r.route.wall_type as keyof typeof WALL_TYPE_LABELS] ??
-                  r.route.wall_type;
-                return (
-                  <tr key={`indoor-${r.id}`} className="border-b border-[var(--border)]">
-                    <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">{r.logged_at}</td>
-                    <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">실내</td>
-                    <td className="p-1.5 sm:p-2 text-[var(--chalk)]">
-                      {r.profile?.name ?? "-"}
-                    </td>
-                    <td className="p-1.5 sm:p-2 text-[var(--chalk)]">
-                      {r.route.name} ({wallLabel})
-                    </td>
-                    <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{grade}</td>
-                    <td className="p-1.5 sm:p-2">
-                      <CompletionConfirmButton logId={r.id} table="exercise_logs" />
-                    </td>
-                  </tr>
-                );
-              }
-              const grade = formatGrade(r.route.grade_value, r.route.grade_detail);
-              const wallLabel =
-                OUTDOOR_WALL_TYPE_LABELS[r.route.wall_type as OutdoorWallType] ??
-                r.route.wall_type;
-              const locationLabel = OUTDOOR_LOCATION_LABELS[r.route.outdoor_location] ?? r.route.outdoor_location;
-              const colorLabel = HOLD_COLOR_LABELS[r.route.hold_color] ?? r.route.hold_color;
-              return (
-                <tr key={`outdoor-${r.id}`} className="border-b border-[var(--border)]">
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">{r.logged_at}</td>
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">외벽</td>
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk)]">
-                    {r.profile?.name ?? "-"}
-                  </td>
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk)]">
-                    {locationLabel} {colorLabel} ({wallLabel})
-                  </td>
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{grade}</td>
-                  <td className="p-1.5 sm:p-2">
-                    <CompletionConfirmButton logId={r.id} table="outdoor_exercise_logs" />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {allRows.length === 0 && (
-        <p className="mt-4 text-[var(--chalk-muted)]">완등요청된 기록이 없습니다.</p>
+    <AdminFrame current="completions">
+      <AdminTitle note="인증하면 점수가 반영되고, 인증하지 않으면 스탬프가 빠져요. 결과는 회원이 다음에 접속할 때 안내돼요.">완등 인증 {allRows.length}건</AdminTitle>
+      {allRows.length === 0 ? <EmptyNote>기다리는 완등이 없어요</EmptyNote> : (
+        <ListCard>
+          {allRows.map((r) => {
+            const grade = formatGrade(r.route.grade_value, r.route.grade_detail);
+            const wall = r.kind === "indoor"
+              ? WALL_TYPE_LABELS[r.route.wall_type as keyof typeof WALL_TYPE_LABELS] ?? r.route.wall_type
+              : OUTDOOR_WALL_TYPE_LABELS[r.route.wall_type as OutdoorWallType] ?? r.route.wall_type;
+            const name = r.kind === "indoor"
+              ? r.route.name
+              : `${OUTDOOR_LOCATION_LABELS[r.route.outdoor_location] ?? r.route.outdoor_location} ${HOLD_COLOR_LABELS[r.route.hold_color] ?? r.route.hold_color}`;
+            return (
+              <ListRow key={`${r.kind}-${r.id}`} title={`${r.profile?.name ?? "-"} · ${name}`} tags={<Tag muted={r.kind === "outdoor"}>{r.kind === "indoor" ? "실내" : "외벽"}</Tag>} note={`${r.logged_at} · ${wall} · ${grade}`}>
+                <CompletionReviewButtons logId={r.id} kind={r.kind} />
+              </ListRow>
+            );
+          })}
+        </ListCard>
       )}
-      <p className="mt-6">
-        <Link
-          href="/admin/members"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          관리자 메뉴
-        </Link>
-      </p>
-    </div>
+    </AdminFrame>
   );
 }

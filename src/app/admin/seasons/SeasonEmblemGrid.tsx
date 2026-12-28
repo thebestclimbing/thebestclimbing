@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { card, Tag } from "@/components/ui/kit";
+import { DeleteButton } from "../DeleteButton";
 import SeasonMonthRangeForm from "./SeasonMonthRangeForm";
-import DeleteSeasonButton from "./DeleteSeasonButton";
 import { SEASON_HALF_LABELS } from "@/types/database";
 import type { RankSeason } from "@/types/database";
 
@@ -31,85 +31,27 @@ export default function SeasonEmblemGrid({
     : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap justify-center gap-4">
+    <div className="flex flex-col gap-4">
+      <ul className={`${card} grid grid-cols-3 gap-x-3 gap-y-6 p-[22px] sm:grid-cols-4 md:grid-cols-5`}>
         {seasons.map((season) => {
-          const isColored = coloredIds.includes(season.id);
-          const isActiveSeason = activeIds.includes(season.id);
+          const label = `${season.year}년 ${SEASON_HALF_LABELS[season.half]}`;
+          const usable = coloredIds.includes(season.id);
+          const open = effectiveExpandedId === season.id;
           return (
-            <div
-              key={season.id}
-              className="card relative flex items-center justify-center rounded-2xl p-4"
-            >
-              <SeasonEmblem
-                season={season}
-                isColored={isColored}
-                isExpanded={effectiveExpandedId === season.id}
-                onClick={() => toggle(season.id)}
-              />
-              {!isActiveSeason && <DeleteSeasonButton season={season} />}
-            </div>
+            <li key={season.id} className="flex flex-col items-center text-center">
+              <button type="button" disabled={!usable} onClick={() => toggle(season.id)} aria-expanded={usable ? open : undefined} aria-label={usable ? `${label} 정보 수정` : `${label} (지난 시즌)`}
+                className={`flex h-20 w-20 flex-col items-center justify-center rounded-full transition ${usable ? "bg-[var(--primary-muted)] text-[var(--primary)] hover:brightness-95" : "bg-[#eef1ef] text-[#a9b2ad]"} ${open ? "ring-2 ring-[var(--primary)] ring-offset-2" : ""}`}>
+                <span className="font-display text-[26px] leading-7">{season.half === "winter" ? "W" : "S"}</span>
+                <span className="text-[12px]">{season.year}</span>
+              </button>
+              <span className="mt-2 text-[13px] text-[#4b5a52]">{SEASON_HALF_LABELS[season.half]}</span>
+              {activeIds.includes(season.id) ? <span className="flex h-9 items-center"><Tag>진행중</Tag></span>
+                : <DeleteButton table="rank_seasons" id={season.id} label={`${label} 삭제`} confirmText={`${label} 시즌을 삭제할까요?`} className="h-9 px-3 text-[12px] text-[var(--chalk-muted)] hover:text-[#d63b40] disabled:opacity-50" />}
+            </li>
           );
         })}
-      </div>
-      {expandedSeason && (
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
-          <SeasonMonthRangeForm
-            season={expandedSeason}
-            sibling={expandedSibling}
-            isActive={activeIds.includes(expandedSeason.id)}
-          />
-          <Link
-            href={`/admin/seasons/${expandedSeason.id}`}
-            className="text-center text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-          >
-            문제 관리 →
-          </Link>
-        </div>
-      )}
+      </ul>
+      {expandedSeason && <SeasonMonthRangeForm key={expandedSeason.id} season={expandedSeason} sibling={expandedSibling} isActive={activeIds.includes(expandedSeason.id)} />}
     </div>
-  );
-}
-
-function SeasonEmblem({
-  season,
-  isColored,
-  isExpanded,
-  onClick,
-}: {
-  season: RankSeason;
-  isColored: boolean;
-  isExpanded: boolean;
-  onClick: () => void;
-}) {
-  const letter = season.half === "winter" ? "W" : "S";
-  const label = `${SEASON_HALF_LABELS[season.half]} ${season.year}`;
-
-  if (!isColored) {
-    return (
-      <div
-        role="img"
-        aria-label={`${label} (지난 시즌)`}
-        className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-gray-200 text-gray-400 dark:bg-gray-800 dark:text-gray-600"
-      >
-        <span className="text-2xl font-bold">{letter}</span>
-        <span className="text-xs">{season.year}</span>
-      </div>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`${label} 정보 수정`}
-      aria-expanded={isExpanded}
-      className={`flex h-20 w-20 flex-col items-center justify-center rounded-full bg-green-100 text-green-700 shadow-sm transition hover:scale-105 hover:shadow-md dark:bg-green-900 dark:text-green-300 ${
-        isExpanded ? "ring-2 ring-green-500 ring-offset-2 ring-offset-[var(--surface)]" : ""
-      }`}
-    >
-      <span className="text-2xl font-bold">{letter}</span>
-      <span className="text-xs">{season.year}</span>
-    </button>
   );
 }

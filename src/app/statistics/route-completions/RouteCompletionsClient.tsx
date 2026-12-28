@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { Dialog } from "@/components/ui/Dialog";
+import { ListCard, ListRow, smallButton, Tag } from "@/components/ui/kit";
 
 type CompletedMember = {
   memberId: string;
@@ -28,127 +30,34 @@ export type RouteStat = {
 };
 
 export function RouteCompletionsClient({ stats }: { stats: RouteStat[] }) {
-  const [modal, setModal] = useState<{ stat: RouteStat; type: 'completed' | 'total' } | null>(null);
-
-  useEffect(() => {
-    if (modal) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [modal]);
+  const [modal, setModal] = useState<{ stat: RouteStat; type: "completed" | "total" } | null>(null);
+  const members = modal?.type === "completed"
+    ? modal.stat.completedMembers.map((m) => ({ id: m.memberId, name: m.memberName, note: m.completedAt.slice(0, 10), done: false }))
+    : modal?.stat.totalMembers.map((m) => ({ id: m.memberId, name: m.memberName, note: `${m.count}회 기록`, done: m.hasCompleted })) ?? [];
 
   return (
     <>
-      <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
-        <table className="w-full min-w-[320px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-[var(--border)]">
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">루트명</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">난이도</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">완등 수</th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">일지등록수</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map((s) => (
-              <tr key={s.routeId} className="border-b border-[var(--border)]">
-                <td className="p-1.5 sm:p-2 text-[var(--chalk)]">{s.routeName}</td>
-                <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{s.grade}</td>
-                <td className="p-1.5 sm:p-2">
-                  <button
-                    onClick={() => setModal({ stat: s, type: 'completed' })}
-                    className="font-medium text-[var(--primary)] underline hover:opacity-70"
-                  >
-                    {s.completed}
-                  </button>
-                </td>
-                <td className="p-1.5 sm:p-2">
-                  <button
-                    onClick={() => setModal({ stat: s, type: 'total' })}
-                    className="font-medium text-[var(--primary)] underline hover:opacity-70"
-                  >
-                    {s.total}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
+      <ListCard>
+        {stats.map((s) => (
+          <ListRow key={s.routeId} title={s.routeName} tags={<span className="shrink-0 text-[12px] font-normal text-[var(--chalk-muted)]">{s.grade}</span>}>
+            <button type="button" onClick={() => setModal({ stat: s, type: "completed" })} className={smallButton.soft}>완등 {s.completed}명</button>
+            <button type="button" onClick={() => setModal({ stat: s, type: "total" })} className={smallButton.muted}>기록 {s.total}개</button>
+          </ListRow>
+        ))}
+      </ListCard>
       {modal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setModal(null)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-[var(--surface)] p-5 shadow-xl max-h-[80vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[var(--chalk)]">
-                {modal.type === 'completed'
-                  ? `${modal.stat.routeName} 완등 회원 (${modal.stat.completed}명)`
-                  : `${modal.stat.routeName} 일지 등록 회원 (${modal.stat.totalMembers.length}명)`}
-              </h2>
-              <button
-                onClick={() => setModal(null)}
-                className="text-[var(--chalk-muted)] hover:text-[var(--chalk)] text-lg leading-none"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="overflow-y-auto overscroll-contain flex-1">
-              {modal.type === 'completed' ? (
-                modal.stat.completedMembers.length === 0 ? (
-                  <p className="text-sm text-[var(--chalk-muted)]">완등 회원 없음</p>
-                ) : (
-                  <table className="w-full text-sm text-left">
-                    <thead className="sticky top-0 bg-[var(--surface)]">
-                      <tr className="border-b border-[var(--border)]">
-                        <th className="pb-2 pr-3 font-medium text-[var(--chalk-muted)]">회원명</th>
-                        <th className="pb-2 font-medium text-[var(--chalk-muted)]">완등일</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {modal.stat.completedMembers.map((m, i) => (
-                        <tr key={`${m.memberId}-${i}`} className="border-b border-[var(--border)]">
-                          <td className="py-1.5 pr-3 text-[var(--chalk)]">{m.memberName}</td>
-                          <td className="py-1.5 text-[var(--chalk-muted)]">{m.completedAt.slice(0, 10)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )
-              ) : (
-                modal.stat.totalMembers.length === 0 ? (
-                  <p className="text-sm text-[var(--chalk-muted)]">등록 회원 없음</p>
-                ) : (
-                  <table className="w-full text-sm text-left">
-                    <thead className="sticky top-0 bg-[var(--surface)]">
-                      <tr className="border-b border-[var(--border)]">
-                        <th className="pb-2 pr-3 font-medium text-[var(--chalk-muted)]">회원명</th>
-                        <th className="pb-2 pr-3 font-medium text-[var(--chalk-muted)]">등록 횟수</th>
-                        <th className="pb-2 font-medium text-[var(--chalk-muted)]">완등</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                    {modal.stat.totalMembers.map((m) => (
-                      <tr key={m.memberId} className="border-b border-[var(--border)]">
-                        <td className="py-1.5 pr-3 text-[var(--chalk)]">{m.memberName}</td>
-                        <td className="py-1.5 pr-3 text-[var(--chalk-muted)]">{m.count}회</td>
-                        <td className="py-1.5 text-[var(--chalk-muted)]">{m.hasCompleted ? "✓" : "-"}</td>
-                      </tr>
-                    ))}
-                    </tbody>
-                  </table>
-                )
-              )}
-            </div>
-          </div>
-        </div>
+        <Dialog title={`${modal.stat.routeName} ${modal.type === "completed" ? "완등" : "기록"} 회원 ${members.length}명`} onClose={() => setModal(null)}>
+          {members.length === 0 ? <p className="py-4 text-center text-[14px] text-[var(--chalk-muted)]">아직 완등한 회원이 없어요</p> : (
+            <ul className="divide-y divide-[#e3e9e5]">
+              {members.map((m) => (
+                <li key={m.id} className="flex h-[52px] items-center gap-2.5 text-[15px] font-semibold text-[var(--chalk)]">
+                  <span className="min-w-0 flex-1 truncate">{m.name}</span>{m.done && <Tag>완등</Tag>}
+                  <span className="shrink-0 text-[13px] font-normal text-[var(--chalk-muted)]">{m.note}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog>
       )}
     </>
   );

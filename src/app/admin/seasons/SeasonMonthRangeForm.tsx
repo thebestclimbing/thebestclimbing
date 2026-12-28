@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { SubmitButton } from "@/components/SubmitButton";
+import { button, card, ErrorText, fieldLabel, Select, Tag } from "@/components/ui/kit";
 import { SEASON_HALF_LABELS, SEASON_MONTHS } from "@/types/database";
 import type { RankSeason } from "@/types/database";
 
@@ -55,49 +56,17 @@ export default function SeasonMonthRangeForm({
     router.refresh();
   }
 
+  const months = SEASON_MONTHS.map((m) => <option key={m} value={m}>{m}월</option>);
   return (
-    <div className="rounded-xl border border-[var(--border)] p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="font-medium text-[var(--chalk)]">{SEASON_HALF_LABELS[season.half]}</span>
-        {isActive && (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900 dark:text-green-300">
-            진행중
-          </span>
-        )}
+    <section className={`${card} p-[18px] md:p-[22px]`}>
+      <h2 className="mb-3 flex items-center gap-2 text-[18px] font-semibold text-[var(--chalk)]">{season.year}년 {SEASON_HALF_LABELS[season.half]}{isActive && <Tag>진행중</Tag>}</h2>
+      <div className="mb-3 grid grid-cols-2 gap-2.5">
+        <label className="block min-w-0"><span className={fieldLabel}>시작</span><Select value={startMonth} onChange={(e) => setStartMonth(Number(e.target.value))}>{months}</Select></label>
+        <label className="block min-w-0"><span className={fieldLabel}>끝</span><Select value={endMonth} onChange={(e) => setEndMonth(Number(e.target.value))}>{months}</Select></label>
       </div>
-      <div className="flex items-center gap-2">
-        <select
-          value={startMonth}
-          onChange={(e) => setStartMonth(Number(e.target.value))}
-          className="input-base"
-        >
-          {SEASON_MONTHS.map((m) => (
-            <option key={m} value={m}>{m}월</option>
-          ))}
-        </select>
-        <span className="text-[var(--chalk-muted)]">~</span>
-        <select
-          value={endMonth}
-          onChange={(e) => setEndMonth(Number(e.target.value))}
-          className="input-base"
-        >
-          {SEASON_MONTHS.map((m) => (
-            <option key={m} value={m}>{m}월</option>
-          ))}
-        </select>
-      </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <div className="mt-3">
-        <SubmitButton
-          loading={loading}
-          loadingLabel="저장 중..."
-          type="button"
-          onClick={handleSave}
-          className="btn-primary disabled:pointer-events-none"
-        >
-          저장
-        </SubmitButton>
-      </div>
-    </div>
+      <ErrorText>{error}</ErrorText>
+      <button type="button" onClick={handleSave} disabled={loading} className={`${button.primary} mt-3`}>{loading ? "저장 중..." : "기간 저장"}</button>
+      <Link href={`/admin/seasons/${season.id}`} className={`${button.soft} mt-2.5`}>문제 관리</Link>
+    </section>
   );
 }

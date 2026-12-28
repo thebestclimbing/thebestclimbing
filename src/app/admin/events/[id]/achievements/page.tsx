@@ -1,5 +1,9 @@
+import { AdminFrame, AdminTitle } from "@/app/admin/AdminFrame";
+import { button, EmptyNote, ListCard, ListRow } from "@/components/ui/kit";
 import Link from 'next/link'
-import { redirect, notFound } from 'next/navigation'
+import { notFound } from 'next/navigation'
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from '@/lib/supabase/server'
 import { RewardButton } from './RewardButton'
 
@@ -9,12 +13,8 @@ export default async function AchievementsPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  await requireAdminPage(`/admin/events/${id}/achievements`);
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect(`/login?next=/admin/events/${id}/achievements`)
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role !== 'admin') redirect('/')
 
   const { data: event } = await supabase
     .from('events')
@@ -34,35 +34,37 @@ export default async function AchievementsPage({
     const routeIds = (eventRoutes ?? []).map((r: { route_id: string }) => r.route_id)
 
     if (routeIds.length > 0) {
-      const { data: logs } = await supabase
+      const logs = await fetchAll<{ profile_id: string; route_id: string }>((a, b) => supabase
         .from('exercise_logs')
         .select('profile_id, route_id')
         .in('route_id', routeIds)
         .eq('is_completed', true)
         .gte('logged_at', event.start_date)
         .lte('logged_at', `${event.end_date}T23:59:59`)
+        .order('id')
+        .range(a, b))
 
       const setMap: Record<string, Set<string>> = {}
-      for (const log of logs ?? []) {
-        const l = log as { profile_id: string; route_id: string }
-        if (!setMap[l.profile_id]) setMap[l.profile_id] = new Set()
-        setMap[l.profile_id].add(l.route_id)
+      for (const log of logs) {
+        if (!setMap[log.profile_id]) setMap[log.profile_id] = new Set()
+        setMap[log.profile_id].add(log.route_id)
       }
       for (const [uid, set] of Object.entries(setMap)) {
         progressMap[uid] = set.size
       }
     }
   } else {
-    const { data: logs } = await supabase
+    const logs = await fetchAll<{ profile_id: string }>((a, b) => supabase
       .from('exercise_logs')
       .select('profile_id')
       .eq('is_completed', true)
       .gte('logged_at', event.start_date)
       .lte('logged_at', `${event.end_date}T23:59:59`)
+      .order('id')
+      .range(a, b))
 
-    for (const log of logs ?? []) {
-      const l = log as { profile_id: string }
-      progressMap[l.profile_id] = (progressMap[l.profile_id] || 0) + 1
+    for (const log of logs) {
+      progressMap[log.profile_id] = (progressMap[log.profile_id] || 0) + 1
     }
   }
 
@@ -80,52 +82,19 @@ export default async function AchievementsPage({
   const rewardedSet = new Set((rewardLogs ?? []).map((r: { user_id: string }) => r.user_id))
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold text-[var(--chalk)]">{event.title}</h1>
-      <p className="mb-6 text-sm text-[var(--chalk-muted)]">
-        달성 기준: {event.required_count}{event.mission_type === 'route_completion' ? '개 루트 완등' : '회 완등'} · {event.start_date} ~ {event.end_date}
-      </p>
-
-      <h2 className="mb-4 text-lg font-semibold text-[var(--chalk)]">
-        달성자 목록 <span className="text-sm font-normal text-[var(--chalk-muted)]">({achieverIds.length}명)</span>
-      </h2>
-
-      {achieverIds.length === 0 ? (
-        <p className="text-[var(--chalk-muted)]">아직 달성한 회원이 없습니다.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
-          <table className="w-full min-w-[280px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)]">
-                <th className="p-2 font-medium text-[var(--chalk)]">회원명</th>
-                <th className="p-2 font-medium text-[var(--chalk)] whitespace-nowrap">달성 수</th>
-                <th className="p-2 font-medium text-[var(--chalk)] whitespace-nowrap">상품 지급</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(members ?? []).map((member) => (
-                <tr key={member.id} className="border-b border-[var(--border)]">
-                  <td className="p-2 font-medium text-[var(--chalk)]">{member.name}</td>
-                  <td className="p-2 text-[var(--chalk-muted)]">
-                    {progressMap[member.id]} / {event.required_count}
-                  </td>
-                  <td className="p-2">
-                    <RewardButton
-                      eventId={id}
-                      userId={member.id}
-                      isRewarded={rewardedSet.has(member.id)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <AdminFrame current="notices">
+      <AdminTitle note={`${event.required_count}${event.mission_type === "route_completion" ? "개 루트 완등" : "회 완등"}하면 달성 · ${event.start_date} ~ ${event.end_date}`}>{event.title}</AdminTitle>
+      <h2 className="mb-3 text-[18px] font-semibold text-[var(--chalk)]">달성자 {achieverIds.length}명</h2>
+      {achieverIds.length === 0 ? <EmptyNote>아직 달성한 회원이 없어요</EmptyNote> : (
+        <ListCard>
+          {(members ?? []).map((member) => (
+            <ListRow key={member.id} title={member.name} note={`${progressMap[member.id]} / ${event.required_count}`}>
+              <RewardButton eventId={id} userId={member.id} isRewarded={rewardedSet.has(member.id)} />
+            </ListRow>
+          ))}
+        </ListCard>
       )}
-
-      <p className="mt-6">
-        <Link href="/admin/events" className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]">이벤트 목록</Link>
-      </p>
-    </div>
-  )
+      <Link href="/admin/events" className={`${button.ghost} mt-3`}>목록으로</Link>
+    </AdminFrame>
+  );
 }

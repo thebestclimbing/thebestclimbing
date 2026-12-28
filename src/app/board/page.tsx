@@ -1,107 +1,42 @@
 import Link from "next/link";
+import { CommunityTabs, MoreLink, TypeChips } from "@/components/community/CommunityTabs";
+import { StoryCard } from "@/components/community/StoryCard";
+import { button, EmptyNote } from "@/components/ui/kit";
+import { loadStories, nextSize, pageSize, type StoryType } from "@/lib/community/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateKST } from "@/lib/date";
 
-export default async function BoardPage() {
+const TYPES: { key: StoryType; label: string }[] = [
+  { key: "all", label: "전체" }, { key: "text", label: "자유글" }, { key: "photo", label: "사진" },
+];
+
+export default async function StoriesPage({ searchParams }: { searchParams: Promise<{ type?: string; n?: string }> }) {
+  const query = await searchParams;
+  const type = TYPES.find((t) => t.key === query.type)?.key ?? "all";
+  const size = pageSize(query.n);
   const supabase = await createClient();
-  const { data: posts, error } = await supabase
-    .from("free_board_posts")
-    .select(
-      `
-      id,
-      title,
-      created_at,
-      author:profiles(id, name)
-    `
-    )
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  if (error) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold text-[var(--chalk)]">자유게시판</h1>
-        <p className="text-red-400">{error.message}</p>
-      </div>
-    );
-  }
-
-  type Row = {
-    id: string;
-    title: string;
-    created_at: string;
-    author: { id: string; name: string } | { id: string; name: string }[] | null;
-  };
-  const getAuthor = (r: Row) => (Array.isArray(r.author) ? r.author[0] : r.author);
+  const { data: { user } } = await supabase.auth.getUser();
+  const { stories, more } = await loadStories(createAdminClient(), type, size, !!user);
+  const write = `/board/new${type === "photo" ? "?type=photo" : ""}`;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-[var(--chalk)] md:text-2xl">
-          자유게시판
-        </h1>
-        <Link
-          href="/board/new"
-          className="btn-primary inline-block text-center text-sm"
-        >
-          글쓰기
-        </Link>
+    <div className="mx-auto max-w-[1080px] pb-6 md:py-9">
+      <CommunityTabs current="stories" />
+      <div className="mt-4 flex items-start justify-between gap-4 md:mt-5">
+        <TypeChips base="/board" items={TYPES} value={type} />
+        <Link href={write} className={`${button.primary} hidden! w-[140px]! shrink-0 md:flex!`}>글쓰기</Link>
       </div>
-      <div className="card overflow-hidden rounded-2xl overflow-x-auto -mx-4 sm:mx-0">
-        <table className="w-full min-w-[280px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-[var(--border)]">
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">
-                제목
-              </th>
-              <th className="hidden p-1.5 sm:p-2 font-medium text-[var(--chalk-muted)] sm:table-cell">
-                작성자
-              </th>
-              <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk-muted)] whitespace-nowrap">
-                작성일자
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {(posts ?? []).map((p) => {
-              const row = p as unknown as Row;
-              const author = getAuthor(row);
-              return (
-                <tr
-                  key={row.id}
-                  className="border-b border-[var(--border)] transition hover:bg-[var(--surface-muted)]"
-                >
-                  <td className="p-1.5 sm:p-2">
-                    <Link
-                      href={"/board/" + row.id}
-                      className="font-medium text-[var(--chalk)] hover:text-[var(--primary)] hover:underline"
-                    >
-                      {row.title}
-                    </Link>
-                  </td>
-                  <td className="hidden p-1.5 sm:p-2 text-[var(--chalk-muted)] sm:table-cell">
-                    {author?.name ?? "-"}
-                  </td>
-                  <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">
-                    {formatDateKST(row.created_at)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {(!posts || posts.length === 0) && (
-        <p className="mt-4 text-[var(--chalk-muted)]">글이 없습니다.</p>
+      {!user && type !== "text" && (
+        <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">
+          사진은 <Link href="/login?next=/board" className="font-semibold text-[var(--primary)]">로그인</Link>하면 볼 수 있어요.
+        </p>
       )}
-      <p className="mt-6">
-        <Link
-          href="/"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--primary)]"
-        >
-          메인으로
-        </Link>
-      </p>
+      <div className="mt-3 grid gap-4 md:mt-5 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        {stories.map((s) => <StoryCard key={`${s.kind}${s.id}`} story={s} />)}
+      </div>
+      {stories.length === 0 && (user || type === "text") && <EmptyNote>아직 올라온 글이 없어요</EmptyNote>}
+      {more && <div className="mt-2 md:mt-4"><MoreLink base="/board" type={type} next={nextSize(size)} /></div>}
+      <Link href={write} className={`${button.primary} sticky bottom-[calc(84px+var(--safe-area-bottom))] z-10 mt-4 md:hidden!`}>글쓰기</Link>
     </div>
   );
 }

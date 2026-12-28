@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { SubmitButton } from "@/components/SubmitButton";
+import { area, button, card, chip, ErrorText, field, fieldLabel, pill } from "@/components/ui/kit";
 import {
   DispatchManager,
   type DispatchEntry,
@@ -145,84 +146,23 @@ export function NoticeWriteForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card rounded-2xl p-6">
-      <div className="grid gap-4">
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">
-            공지 타입 *
-          </label>
-          <div className="flex gap-4">
-            {(["센터공지", "등반공지"] as const).map((type) => (
-              <label key={type} className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="notice_type"
-                  value={type}
-                  checked={noticeType === type}
-                  onChange={() => setNoticeType(type)}
-                  className="accent-[var(--primary)]"
-                />
-                <span className="text-sm text-[var(--chalk)]">{type}</span>
-              </label>
-            ))}
-          </div>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div role="group" aria-label="공지 종류">
+        <span className={fieldLabel}>종류</span>
+        <div className="flex gap-2">
+          {(["센터공지", "등반공지"] as const).map((type) => <button key={type} type="button" aria-pressed={noticeType === type} onClick={() => setNoticeType(type)} className={noticeType === type ? pill(true) : chip(false) + " h-[42px]! text-[14px]!"}>{type}</button>)}
         </div>
-        <div>
-          <label htmlFor="title" className="mb-1 block text-sm text-[var(--chalk-muted)]">
-            제목 *
-          </label>
-          <input
-            id="title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="input-base"
-          />
-        </div>
-        <div>
-          <label htmlFor="body" className="mb-1 block text-sm text-[var(--chalk-muted)]">
-            내용
-          </label>
-          <textarea
-            id="body"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={8}
-            className="input-base min-h-[120px]"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="popup_yn"
-            checked={popupYn === "Y"}
-            onChange={(e) => setPopupYn(e.target.checked ? "Y" : "N")}
-            className="rounded border-[var(--border)]"
-          />
-          <label htmlFor="popup_yn" className="text-sm text-[var(--chalk)]">
-            팝업여부 Y (최초 사이트 진입 시 팝업으로 표시)
-          </label>
-        </div>
-        {noticeType === "등반공지" && (
-          <DispatchManager
-            availableVehicles={vehicles}
-            availableMembers={members}
-            dispatches={dispatches}
-            onChange={setDispatches}
-          />
-        )}
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <div className="mt-4">
-        <SubmitButton
-          loading={loading}
-          loadingLabel={isEdit ? "수정 중..." : "저장 중..."}
-          className="btn-primary disabled:pointer-events-none"
-        >
-          {isEdit ? "수정" : "저장"}
-        </SubmitButton>
-      </div>
+      <label className="block"><span className={fieldLabel}>제목</span><input value={title} onChange={(e) => setTitle(e.target.value)} required className={field} /></label>
+      <label className="block"><span className={fieldLabel}>내용</span><textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className={area} /></label>
+      <label className={`${card} flex min-h-[56px] cursor-pointer items-center gap-3 px-[18px] py-3 text-[14px] text-[var(--chalk)]`}>
+        <input type="checkbox" checked={popupYn === "Y"} onChange={(e) => setPopupYn(e.target.checked ? "Y" : "N")} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+        처음 접속할 때 팝업으로 보여주기
+      </label>
+      {noticeType === "등반공지" && <DispatchManager availableVehicles={vehicles} availableMembers={members} dispatches={dispatches} onChange={setDispatches} />}
+      <ErrorText>{error}</ErrorText>
+      <button type="submit" disabled={loading} className={button.primary}>{loading ? "저장 중..." : "저장하기"}</button>
+      <Link href="/admin/notices" className={button.ghost}>목록으로</Link>
     </form>
   );
 }
