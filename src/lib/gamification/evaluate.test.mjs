@@ -1,0 +1,106 @@
+// 실행: npm test
+import test from "node:test";
+import assert from "node:assert/strict";
+import { collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, parseCondition, scoreTier } from "./evaluate.ts";
+
+let seq = 0;
+const log = (o = {}) => {
+  seq += 1;
+  return {
+    id: `l${seq}`, routeId: "r1", wallType: "vertical", grade: "10a", holdCount: 50, progress: 50, attempts: 1,
+    status: "approved", loggedAt: "2026-12-01", createdAt: `2026-12-01T00:00:${String(seq).padStart(4, "0")}`, ...o,
+  };
+};
+const ctx = (logs, o = {}) => ({ logs, attendanceDates: [], firstAscentRouteIds: [], today: "2026-12-28", ...o });
+const run = (condition, logs, o) => evaluateCondition(condition, ctx(logs, o));
+
+test("상태: 승인 > 대기 > 반려 > 없음", () => {
+  assert.equal(logStatus({ is_completed: true, completion_requested: true }), "approved");
+  assert.equal(logStatus({ is_completed: false, completion_requested: true, rejected_at: "x" }), "pending");
+  assert.equal(logStatus({ is_completed: false, completion_requested: false, rejected_at: "x" }), "rejected");
+  assert.equal(logStatus({ is_completed: false }), "none");
+});
+
+test("스탬프는 대기+승인만 세고 반려분은 빠진다", () => {
+  const s = collectStamps([log(), log({ status: "pending", loggedAt: "2026-12-05" }), log({ status: "rejected" }), log({ status: "none" })]).get("r1");
+  assert.deepEqual(s, { routeId: "r1", count: 2, pending: 1, lastAt: "2026-12-05" });
+});
+
+test("완등 판정: 홀드 수가 0인 코스는 완등이 아니다", () => {
+  assert.equal(isFullClimb(50, 50), true);
+  assert.equal(isFullClimb(49, 50), false);
+  assert.equal(isFullClimb(0, 0), false);
+});
+
+test("난이도 순서", () => {
+  const g = ["5.9a", "5.9d", "10a", "10d", "11a", "13d"].map(gradeRank);
+  assert.deepEqual(g, [...g].sort((a, b) => a - b));
+});
+
+test("정한 코스 모두 완등", () => {
+  const c = { type: "routes_all", routeIds: ["a", "b"] };
+  assert.deepEqual(run(c, [log({ routeId: "a" }), log({ routeId: "a" })]), { current: 1, target: 2, achieved: false });
+  assert.equal(run(c, [log({ routeId: "a" }), log({ routeId: "b", status: "pending" })]).achieved, true);
+  assert.equal(run(c, [log({ routeId: "a" }), log({ routeId: "b", status: "rejected" })]).achieved, false);
+  assert.equal(run({ type: "routes_all", routeIds: [] }, []).achieved, false);
+});
+
+test("코스 N개 완등: 난이도와 벽 조건", () => {
+  const logs = [log({ routeId: "a", grade: "10d" }), log({ routeId: "b", grade: "11a", wallType: "overhang" }), log({ routeId: "c", grade: "12a", wallType: "extreme_overhang" })];
+  assert.equal(run({ type: "completed_routes", count: 2, gradeMin: "11a" }, logs).achieved, true);
+  assert.equal(run({ type: "completed_routes", count: 3, gradeMin: "11a" }, logs).achieved, false);
+  assert.equal(run({ type: "completed_routes", count: 1, gradeMin: "10a", gradeMax: "10a" }, logs).achieved, false);
+  assert.equal(run({ type: "completed_routes", count: 2, wallTypes: ["overhang", "extreme_overhang"] }, logs).achieved, true);
+});
+
+test("같은 코스 연속: 다른 코스가 끼면 끊긴다", () => {
+  const c = { type: "same_route_streak", count: 3, gradeMin: "10a", gradeMax: "10a" };
+  assert.equal(run(c, [log(), log(), log({ routeId: "r2" }), log()]).achieved, false);
+  assert.equal(run(c, [log({ routeId: "r2" }), log(), log({ status: "none" }), log()]).achieved, true);
+  assert.equal(run(c, [log({ grade: "11a" }), log({ grade: "11a" }), log({ grade: "11a" })]).achieved, false);
+});
+
+test("벽 연속: 입력 순서가 아니라 운동일 순서로 센다", () => {
+  const c = { type: "wall_streak", count: 3, wallTypes: ["vertical"] };
+  const logs = [log({ loggedAt: "2026-12-04" }), log({ loggedAt: "2026-12-01" }), log({ loggedAt: "2026-12-03", wallType: "overhang" }), log({ loggedAt: "2026-12-02" })];
+  assert.equal(run(c, logs).current, 2);
+});
+
+test("도전 끝 완등: 첫 완등까지만 합산하고 미완등은 인정하지 않는다", () => {
+  const c = { type: "persistent", attempts: 7 };
+  const tries = [log({ status: "none", attempts: 3 }), log({ status: "none", attempts: 3 })];
+  assert.equal(run(c, tries).achieved, false);
+  assert.equal(run(c, [...tries, log({ attempts: 1 })]).achieved, true);
+  assert.equal(run(c, [log({ attempts: 1 }), log({ attempts: 9 })]).achieved, false);
+});
+
+test("아깝게 실패: 남은 홀드 1~N개만 센다", () => {
+  const c = { type: "near_miss", remaining: 3, count: 2 };
+  assert.equal(run(c, [log({ progress: 47, status: "none" }), log({ progress: 50 }), log({ progress: 46, status: "none" })]).current, 1);
+  assert.equal(run(c, [log({ progress: 47, status: "none" }), log({ progress: 49, status: "none" })]).achieved, true);
+  assert.equal(run(c, [log({ holdCount: 2, progress: 0, status: "none" })]).current, 0);
+});
+
+test("한 달 출석: 지난달 달성도 인정하고 진행도는 이번 달로 보여준다", () => {
+  const c = { type: "attendance_month", count: 3 };
+  assert.deepEqual(run(c, [], { attendanceDates: ["2026-11-30", "2026-11-29", "2026-12-01"] }), { current: 1, target: 3, achieved: false });
+  assert.equal(run(c, [], { attendanceDates: ["2026-11-01", "2026-11-02", "2026-11-03"] }).achieved, true);
+  assert.equal(run(c, [], { attendanceDates: ["2026-12-01", "2026-12-01", "2026-12-01"] }).achieved, false);
+});
+
+test("도전 코스 수, 첫 완등", () => {
+  assert.equal(run({ type: "tried_routes", count: 2 }, [log({ status: "none" }), log({ routeId: "z", status: "none" })]).achieved, true);
+  assert.equal(run({ type: "first_ascent", count: 1 }, [], { firstAscentRouteIds: ["a"] }).achieved, true);
+});
+
+test("관리자 입력 검증", () => {
+  assert.deepEqual(parseCondition({ type: "completed_routes", count: "3", gradeMin: "11a", gradeMax: "", extra: 1 }), { type: "completed_routes", count: 3, gradeMin: "11a" });
+  for (const bad of [null, {}, { type: "x" }, { type: "routes_all", routeIds: [] }, { type: "tried_routes", count: 0 }, { type: "completed_routes", count: 1, gradeMin: "99z" },
+    { type: "completed_routes", count: 1, gradeMin: "12a", gradeMax: "10a" }, { type: "wall_streak", count: 3 }, { type: "attendance_month", count: 40 }]) {
+    assert.throws(() => parseCondition(bad));
+  }
+});
+
+test("점수 칭호 경계값", () => {
+  assert.deepEqual([0, 1, 29, 30, 99, 100, 199, 200].map(scoreTier), [0, 1, 1, 2, 2, 3, 3, 4]);
+});

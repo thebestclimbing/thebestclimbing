@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberAvatar, MemberTitle } from "@/components/gamification/MemberBadge";
 import { useState, useEffect } from "react";
 import { formatGrade } from "@/types/database";
 import type { GradeValue, GradeDetail } from "@/types/database";
@@ -72,7 +73,12 @@ export function RankingTableWithModal({
                 <td className="p-3 sm:p-4">
                   <span className="font-semibold text-[var(--primary)]">{l.rank}위</span>
                 </td>
-                <td className="p-3 sm:p-4 font-medium text-[var(--chalk)]">{l.name}</td>
+                <td className="p-3 sm:p-4 font-medium text-[var(--chalk)]">
+                  <span className="flex items-center gap-2">
+                    <MemberAvatar profileId={l.id} className="h-8 w-8">{null}</MemberAvatar>
+                    <span>{l.name}<MemberTitle profileId={l.id} /></span>
+                  </span>
+                </td>
                 <td className="p-3 sm:p-4 text-right">
                   {l.id != null ? (
                     <button

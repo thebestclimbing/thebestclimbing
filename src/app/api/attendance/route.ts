@@ -1,9 +1,36 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { syncChallenges, type Admin } from "@/lib/gamification/server";
+import type { ClimberType } from "@/types/database";
 
 /** 오늘 날짜 YYYY-MM-DD (Asia/Seoul) */
 function getTodayKST(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+}
+
+/**
+ * 출석 완료 화면에 보여줄 캐릭터와 챌린지. 출석 자체는 이미 끝났으므로 실패하면 조용히 생략한다.
+ */
+async function attendanceExtras(admin: Admin, profileId: string) {
+  try {
+    const [{ data: profile }, { count }, sync] = await Promise.all([
+      admin.from("profiles").select("climber_type").eq("id", profileId).single(),
+      admin
+        .from("attendances")
+        .select("id", { count: "exact", head: true })
+        .eq("profile_id", profileId)
+        .gte("attended_at", `${getTodayKST().slice(0, 7)}-01`),
+      syncChallenges(admin, profileId),
+    ]);
+    return {
+      climberType: (profile?.climber_type ?? null) as ClimberType | null,
+      monthCount: count ?? null,
+      achievements: sync.gained,
+    };
+  } catch (e) {
+    console.error("[attendance] 챌린지 판정 실패:", e);
+    return {};
+  }
 }
 
 /**
@@ -85,6 +112,7 @@ export async function POST(request: Request) {
       ok: true,
       profileName: found.name,
       membershipEnd: found.membership_end ?? null,
+      ...(await attendanceExtras(supabase, profileId!)),
     });
   }
 
@@ -120,6 +148,7 @@ export async function POST(request: Request) {
       ok: true,
       profileName: profile.name,
       membershipEnd: profile.membership_end ?? null,
+      ...(await attendanceExtras(supabase, profileId)),
     });
   } catch {
     return await fallbackOldLogic();

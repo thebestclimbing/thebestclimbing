@@ -1,3 +1,4 @@
+import { MemberTitle } from "@/components/gamification/MemberBadge";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateKST } from "@/lib/date";
@@ -80,7 +81,7 @@ export default async function BoardPage() {
                     </Link>
                   </td>
                   <td className="hidden p-1.5 sm:p-2 text-[var(--chalk-muted)] sm:table-cell">
-                    {author?.name ?? "-"}
+                    {author?.name ?? "-"}<MemberTitle profileId={author?.id} />
                   </td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">
                     {formatDateKST(row.created_at)}

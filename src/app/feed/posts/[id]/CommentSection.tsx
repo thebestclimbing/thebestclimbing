@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberAvatar, MemberTitle } from "@/components/gamification/MemberBadge";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -66,9 +67,11 @@ export function CommentSection({
           return (
             <div key={comment.id} className="flex gap-2">
               <Link href={`/feed/users/${comment.author_id}`}>
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-semibold text-[var(--chalk)]">
-                  {(author?.name ?? "?").slice(0, 2)}
-                </span>
+                <MemberAvatar profileId={comment.author_id} className="h-8 w-8">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-semibold text-[var(--chalk)]">
+                    {(author?.name ?? "?").slice(0, 2)}
+                  </span>
+                </MemberAvatar>
               </Link>
               <div className="flex-1">
                 <div className="flex items-baseline gap-2">
@@ -78,6 +81,7 @@ export function CommentSection({
                   >
                     {author?.name ?? "-"}
                   </Link>
+                  <MemberTitle profileId={comment.author_id} />
                   <span className="text-xs text-[var(--chalk-muted)]">
                     {formatDateTimeKST(comment.created_at)}
                   </span>

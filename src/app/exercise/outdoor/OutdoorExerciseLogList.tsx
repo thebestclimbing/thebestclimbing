@@ -11,6 +11,8 @@ import {
   formatGrade,
 } from "@/types/database";
 import type { GradeDetail, GradeValue, OutdoorLocation, OutdoorWallType, HoldColor } from "@/types/database";
+import { requestCompletion as requestCompletionAction } from "../actions";
+import { recheckGamification } from "@/components/gamification/GamificationGate";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 interface LogItem {
@@ -20,6 +22,7 @@ interface LogItem {
   attempt_count: number;
   is_completed: boolean;
   completion_requested: boolean;
+  rejected_at?: string | null;
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;
@@ -92,13 +95,13 @@ export default function OutdoorExerciseLogList({
 
   async function requestCompletion(logId: string) {
     setRequestingId(logId);
-    const supabase = createClient();
-    await supabase
-      .from("outdoor_exercise_logs")
-      .update({ completion_requested: true })
-      .eq("id", logId)
-      .eq("profile_id", profileId);
+    const res = await requestCompletionAction("outdoor", logId).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 다시 시도해 주세요." }));
     setRequestingId(null);
+    if (!res.ok) {
+      alert(res.error);
+      return;
+    }
+    recheckGamification();
     router.refresh();
   }
 
@@ -161,14 +164,18 @@ export default function OutdoorExerciseLogList({
           const grade = formatGrade(log.route.grade_value, log.route.grade_detail);
           const certDate = completedRouteSeasonDates[`${log.route.id}__${log.season_id}`];
           const showCompletedBadge =
-            log.is_completed || (!!certDate && log.logged_at >= certDate);
+            log.is_completed ||
+            (!log.completion_requested && !log.rejected_at && !!certDate && log.logged_at >= certDate);
           const completedCertDate = showCompletedBadge
             ? (log.is_completed ? log.logged_at : certDate ?? "")
             : "";
           const canRequest =
             !showCompletedBadge &&
             !log.is_completed &&
-            !log.completion_requested;
+            !log.completion_requested &&
+            !log.rejected_at &&
+            log.route.clip_count > 0 &&
+            log.progress_clip_count >= log.route.clip_count;
           return (
             <li key={log.id} className="card rounded-2xl p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -193,6 +200,11 @@ export default function OutdoorExerciseLogList({
                     {log.completion_requested && !log.is_completed && (
                       <span className="rounded border border-[var(--border)] bg-white px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-[var(--surface)] dark:border-[var(--border)] dark:text-amber-400">
                         인증 대기 중
+                      </span>
+                    )}
+                    {log.rejected_at && !log.is_completed && !log.completion_requested && (
+                      <span className="rounded border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-xs font-medium text-[var(--chalk-muted)]">
+                        인증 안 됨
                       </span>
                     )}
                   </div>

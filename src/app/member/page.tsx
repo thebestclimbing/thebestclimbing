@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/format";
 import { LogoutButton } from "@/components/LogoutButton";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getMemberBadges } from "@/lib/gamification/server";
+import { MemberClimberCard } from "./MemberClimberCard";
 import { MemberVehicleForm } from "./MemberVehicleForm";
 
 export default async function MemberPage() {
@@ -12,7 +15,7 @@ export default async function MemberPage() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("name, email, phone, membership_start, membership_end")
+    .select("name, email, phone, membership_start, membership_end, allow_tease")
     .eq("id", user.id)
     .single();
 
@@ -24,6 +27,8 @@ export default async function MemberPage() {
       </div>
     );
   }
+
+  const badge = (await getMemberBadges(createAdminClient(), [user.id]))[user.id];
 
   const { data: vehicle } = await supabase
     .from("member_vehicles")
@@ -56,6 +61,7 @@ export default async function MemberPage() {
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">
         회원정보 조회
       </h1>
+      <MemberClimberCard climberType={badge?.climberType ?? null} title={badge?.title ?? null} allowTease={profile.allow_tease !== false} />
       <div className="card rounded-2xl p-6">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div>

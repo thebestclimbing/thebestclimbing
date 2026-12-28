@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { getTodayISOKST } from "@/lib/date";
+import type { LogResult } from "@/lib/gamification/types";
 import { SubmitButton } from "@/components/SubmitButton";
 import { RouteSelect } from "@/components/RouteSelect";
-import type { LogInsertPayload } from "./ExerciseLogSection";
+import { saveLog } from "./actions";
+import { ProgressInput } from "./ProgressInput";
 
 interface RouteRow {
   id: string;
@@ -16,26 +18,28 @@ interface RouteRow {
 }
 
 export default function ExerciseLogForm({
-  profileId,
   routes,
   completedRouteIds = [],
   eventRouteIds = [],
-  onSuccess,
-  onInsert,
+  initialRouteId = "",
+  lastProgress = {},
+  onSaved,
 }: {
-  profileId: string;
   routes: RouteRow[];
   completedRouteIds?: string[];
   eventRouteIds?: string[];
-  onSuccess?: () => void;
-  onInsert?: (payload: LogInsertPayload) => void;
+  /** 미리 골라 둘 코스 */
+  initialRouteId?: string;
+  /** 코스별 지난 진행 기록 */
+  lastProgress?: Record<string, number>;
+  onSaved: (result: LogResult) => void;
 }) {
-  const [routeId, setRouteId] = useState("");
+  const [routeId, setRouteId] = useState(initialRouteId);
   const [progressHoldCountStr, setProgressHoldCountStr] = useState("");
   const [attemptCountStr, setAttemptCountStr] = useState("1");
   const [roundTripCountStr, setRoundTripCountStr] = useState("");
   const [loggedAt, setLoggedAt] = useState(
-    new Date().toISOString().slice(0, 10)
+    getTodayISOKST()
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -46,45 +50,28 @@ export default function ExerciseLogForm({
       setError("루트를 선택해 주세요.");
       return;
     }
-    const progressHoldCount = Math.max(0, parseInt(progressHoldCountStr, 10) || 0);
-    const roundTripCount = Math.max(0, parseInt(roundTripCountStr, 10) || 0);
-    const isRoundTrip = roundTripCount > 0;
-    setError("");
-    setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase.from("exercise_logs").insert({
-      profile_id: profileId,
-      route_id: routeId,
-      progress_hold_count: progressHoldCount,
-      attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-      is_completed: false,
-      completion_requested: false,
-      is_round_trip: isRoundTrip,
-      round_trip_count: roundTripCount,
-      logged_at: loggedAt,
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (progressHoldCountStr.trim() === "") {
+      setError("진행한 홀드수를 입력해 주세요.");
       return;
     }
-    const selectedRoute = routes.find((r) => r.id === routeId)!;
-    onInsert?.({
-      route: selectedRoute,
-      progress_hold_count: progressHoldCount,
-      attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-      is_round_trip: isRoundTrip,
-      round_trip_count: roundTripCount,
-      logged_at: loggedAt,
-    });
-    setRouteId("");
-    setProgressHoldCountStr("");
-    setAttemptCountStr("1");
-    setRoundTripCountStr("");
-    setLoggedAt(new Date().toISOString().slice(0, 10));
-    onSuccess?.();
+    setError("");
+    setLoading(true);
+    const res = await saveLog("indoor", {
+      routeId,
+      progress: Number(progressHoldCountStr),
+      attempts: Number(attemptCountStr) || 1,
+      roundTrips: Number(roundTripCountStr) || 0,
+      loggedAt,
+    }).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 기록이 저장됐는지 목록을 확인해 주세요." }));
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    onSaved(res.result);
   }
 
+  const selectedRoute = routes.find((r) => r.id === routeId);
   const isRouteAlreadyCompleted = routeId ? completedRouteIds.includes(routeId) : false;
 
   return (
@@ -104,7 +91,7 @@ export default function ExerciseLogForm({
             routes={routes}
             value={routeId}
             onChange={setRouteId}
-            onSelectRoute={(r) => setProgressHoldCountStr(String(r.hold_count))}
+            onSelectRoute={() => setProgressHoldCountStr("")}
             eventRouteIds={eventRouteIds}
             required
           />
@@ -113,21 +100,13 @@ export default function ExerciseLogForm({
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">운동일 *</label>
           <input type="date" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} required className="input-base" />
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">진행한 홀드수</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            min={0}
-            value={progressHoldCountStr}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "");
-              if (v === "" || Number(v) >= 0) setProgressHoldCountStr(v);
-            }}
-            placeholder="0"
-            className="input-base"
-          />
-        </div>
+        <ProgressInput
+          value={progressHoldCountStr}
+          onChange={setProgressHoldCountStr}
+          total={selectedRoute?.hold_count ?? null}
+          unit="홀드"
+          last={lastProgress[routeId]}
+        />
         <div>
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">등반횟수</label>
           <input type="number" min={1} value={attemptCountStr} onChange={(e) => setAttemptCountStr(e.target.value)} className="input-base" />

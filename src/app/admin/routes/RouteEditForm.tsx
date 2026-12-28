@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import RouteArtFields from "./RouteArtFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import {
   WALL_TYPE_LABELS,
@@ -27,6 +28,8 @@ type RouteInitial = {
   name: string;
   hold_count: number;
   rank_point: number | null;
+  motion_key: string | null;
+  stamp_key: string | null;
 };
 
 export default function RouteEditForm({ route }: { route: RouteInitial }) {
@@ -43,6 +46,8 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
   const [rankPoint, setRankPoint] = useState<number | "">(
     route.rank_point != null ? route.rank_point : ""
   );
+  const [motionKey, setMotionKey] = useState(route.motion_key ?? "");
+  const [stampKey, setStampKey] = useState(route.stamp_key ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,6 +69,8 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
         name: name.trim(),
         hold_count: holdCount,
         rank_point: rankPoint === "" ? null : rankPoint,
+        motion_key: motionKey || null,
+        stamp_key: stampKey || null,
       })
       .eq("id", route.id);
     setLoading(false);
@@ -124,6 +131,14 @@ export default function RouteEditForm({ route }: { route: RouteInitial }) {
             className="input-base"
           />
         </div>
+        <RouteArtFields
+          name={name}
+          grade={`${gradeValue}${gradeDetail}`}
+          motionKey={motionKey}
+          stampKey={stampKey}
+          onMotion={setMotionKey}
+          onStamp={setStampKey}
+        />
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-4 flex gap-2">

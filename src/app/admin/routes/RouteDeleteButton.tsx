@@ -26,7 +26,7 @@ export default function RouteDeleteButton({
     if (err) {
       setError(
         err.code === "23503"
-          ? "운동일지 기록이 있어 삭제할 수 없습니다."
+          ? "운동일지 기록이 있어 삭제할 수 없습니다. 대신 보관해 주세요."
           : err.message
       );
       return;

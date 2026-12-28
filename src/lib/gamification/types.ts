@@ -1,0 +1,77 @@
+import type { ClimberType } from "@/types/database";
+import type { Progress } from "./evaluate";
+
+export type ChallengeView = {
+  id: string;
+  title: string;
+  description: string;
+  message: string;
+  kind: "praise" | "tease";
+  badgeKey: string | null;
+};
+
+export type ChallengeState = ChallengeView & { achieved: boolean; progress: Progress };
+
+export type MemberBadge = { climberType: ClimberType | null; title: string | null };
+
+export type SaveLogInput = {
+  /** 있으면 수정, 없으면 새 기록 */
+  logId?: string;
+  routeId: string;
+  progress: number;
+  attempts: number;
+  roundTrips: number;
+  loggedAt: string;
+};
+
+export type LogKind = "indoor" | "outdoor";
+
+export type LogResult = {
+  kind: LogKind;
+  logId: string;
+  completed: boolean;
+  route: { id: string; name: string; grade: string; total: number; motionKey: string | null; stampKey: string | null };
+  progress: number;
+  /** 실내 완등일 때만 */
+  stamp: { count: number; collected: number; total: number } | null;
+  /** 승인되면 받을 점수. 이번 시즌에 이미 완등한 코스면 null */
+  points: number | null;
+  climberType: ClimberType | null;
+  achievements: ChallengeView[];
+};
+
+export type SaveLogResponse = { ok: true; result: LogResult } | { ok: false; error: string };
+
+export type ReviewNotice = {
+  id: string;
+  kind: "approved" | "rejected";
+  payload: {
+    logKind: LogKind;
+    logId: string;
+    routeName: string;
+    grade: string;
+    stampKey?: string | null;
+    /** 승인: 이번에 오른 점수 (재완등이면 0) */
+    points?: number;
+    rankBefore?: number | null;
+    rankAfter?: number | null;
+    stampCount?: number | null;
+    /** 반려: 함께 빠진 칭호 */
+    lostTitles?: string[];
+  };
+};
+
+export type MeResponse =
+  | { loggedIn: false }
+  | { loggedIn: true; climberType: ClimberType | null; notices: ReviewNotice[]; gained: ChallengeView[] };
+
+export type HomeSummary = {
+  name: string;
+  climberType: ClimberType | null;
+  title: string | null;
+  collected: number;
+  total: number;
+  recentStamps: { routeId: string; name: string; grade: string; stampKey: string | null; count: number; pending: boolean }[];
+  nextChallenge: ChallengeState | null;
+  suggestion: { id: string; name: string; grade: string } | null;
+};

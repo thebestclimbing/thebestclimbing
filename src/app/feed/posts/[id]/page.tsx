@@ -1,3 +1,4 @@
+import { MemberAvatar, MemberTitle } from "@/components/gamification/MemberBadge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -64,9 +65,11 @@ export default async function FeedPostDetailPage({
       {/* 헤더 */}
       <div className="mb-4 flex items-center gap-3">
         <Link href={`/feed/users/${raw.author_id}`}>
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary)] font-semibold text-white">
-            {(author?.name ?? "?").slice(0, 2)}
-          </span>
+          <MemberAvatar profileId={raw.author_id} className="h-10 w-10">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary)] font-semibold text-white">
+              {(author?.name ?? "?").slice(0, 2)}
+            </span>
+          </MemberAvatar>
         </Link>
         <div>
           <Link
@@ -75,6 +78,7 @@ export default async function FeedPostDetailPage({
           >
             {author?.name ?? "-"}
           </Link>
+          <MemberTitle profileId={raw.author_id} />
           <p className="text-xs text-[var(--chalk-muted)]">{formatDateTimeKST(raw.created_at)}</p>
         </div>
         <div className="ml-auto flex items-center gap-3">

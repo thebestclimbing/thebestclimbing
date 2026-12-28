@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { WALL_TYPE_LABELS, formatGrade } from "@/types/database";
 import type { GradeDetail, GradeValue } from "@/types/database";
 import RouteDeleteButton from "./RouteDeleteButton";
+import RouteArchiveButton from "./RouteArchiveButton";
 import RouteForm from "./RouteForm";
 
 export default async function AdminRoutesPage() {
@@ -20,7 +21,7 @@ export default async function AdminRoutesPage() {
 
   const { data: routes, error } = await supabase
     .from("routes")
-    .select("id, wall_type, grade_value, grade_detail, name, hold_count, rank_point, created_at")
+    .select("id, wall_type, grade_value, grade_detail, name, hold_count, rank_point, archived_at, created_at")
     .order("name");
 
   if (error) {
@@ -66,7 +67,10 @@ export default async function AdminRoutesPage() {
                 >
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{wallLabel}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{grade}</td>
-                  <td className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">{r.name}</td>
+                  <td className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">
+                    {r.name}
+                    {r.archived_at && <span className="ml-1.5 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-xs font-normal text-[var(--chalk-muted)]">보관됨</span>}
+                  </td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.hold_count}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.rank_point ?? "-"}</td>
                   <td className="p-1.5 sm:p-2">
@@ -77,6 +81,7 @@ export default async function AdminRoutesPage() {
                       >
                         수정
                       </Link>
+                      <RouteArchiveButton routeId={r.id} routeName={r.name} archived={!!r.archived_at} />
                       <RouteDeleteButton routeId={r.id} routeName={r.name} />
                     </div>
                   </td>

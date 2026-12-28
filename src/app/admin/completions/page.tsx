@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WALL_TYPE_LABELS, OUTDOOR_WALL_TYPE_LABELS, OUTDOOR_LOCATION_LABELS, HOLD_COLOR_LABELS, formatGrade } from "@/types/database";
 import type { GradeDetail, GradeValue, OutdoorLocation, OutdoorWallType, HoldColor } from "@/types/database";
-import { CompletionConfirmButton } from "./CompletionConfirmButton";
+import { CompletionReviewButtons } from "./CompletionReviewButtons";
 
 export default async function AdminCompletionsPage() {
   const supabase = await createClient();
@@ -101,7 +101,7 @@ export default async function AdminCompletionsPage() {
         회원 완등관리
       </h1>
       <p className="mb-4 text-sm text-[var(--chalk-muted)]">
-        회원이 완등요청한 기록을 조회하고 완등완료 처리합니다.
+        끝까지 채워 저장된 기록이 여기에 모입니다. 인증하면 점수가 반영되고, 인증하지 않으면 스탬프가 빠집니다. 결과는 회원이 다음에 접속할 때 안내됩니다.
       </p>
       <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
         <table className="w-full min-w-[400px] text-left text-sm">
@@ -134,7 +134,7 @@ export default async function AdminCompletionsPage() {
                     </td>
                     <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{grade}</td>
                     <td className="p-1.5 sm:p-2">
-                      <CompletionConfirmButton logId={r.id} table="exercise_logs" />
+                      <CompletionReviewButtons logId={r.id} kind="indoor" />
                     </td>
                   </tr>
                 );
@@ -157,7 +157,7 @@ export default async function AdminCompletionsPage() {
                   </td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{grade}</td>
                   <td className="p-1.5 sm:p-2">
-                    <CompletionConfirmButton logId={r.id} table="outdoor_exercise_logs" />
+                    <CompletionReviewButtons logId={r.id} kind="outdoor" />
                   </td>
                 </tr>
               );

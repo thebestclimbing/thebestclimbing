@@ -3,15 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { deleteLog } from "../actions";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 export default function OutdoorExerciseLogEdit({
   logId,
-  profileId,
 }: {
   logId: string;
-  profileId: string;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -21,15 +19,10 @@ export default function OutdoorExerciseLogEdit({
     if (!confirm("이 기록을 삭제할까요?")) return;
     setLoading(true);
     setError("");
-    const supabase = createClient();
-    const { error: err } = await supabase
-      .from("outdoor_exercise_logs")
-      .delete()
-      .eq("id", logId)
-      .eq("profile_id", profileId);
+    const res = await deleteLog("outdoor", logId).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 다시 시도해 주세요." }));
     setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (!res.ok) {
+      setError(res.error);
       return;
     }
     router.push("/exercise/outdoor");

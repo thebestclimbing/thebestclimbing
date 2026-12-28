@@ -3,26 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { deleteLog } from "./actions";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-
-interface Initial {
-  route_id: string;
-  progress_hold_count: number;
-  attempt_count: number;
-  is_completed: boolean;
-  is_round_trip: boolean;
-  round_trip_count: number;
-  logged_at: string;
-}
 
 export default function ExerciseLogEdit({
   logId,
-  profileId,
 }: {
   logId: string;
-  profileId: string;
-  initial: Initial;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -32,15 +19,10 @@ export default function ExerciseLogEdit({
     if (!confirm("이 기록을 삭제할까요?")) return;
     setLoading(true);
     setError("");
-    const supabase = createClient();
-    const { error: err } = await supabase
-      .from("exercise_logs")
-      .delete()
-      .eq("id", logId)
-      .eq("profile_id", profileId);
+    const res = await deleteLog("indoor", logId).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 다시 시도해 주세요." }));
     setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (!res.ok) {
+      setError(res.error);
       return;
     }
     router.push("/exercise");

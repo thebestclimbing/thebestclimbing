@@ -60,7 +60,7 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
     supabase
       .from("exercise_logs")
       .select(
-        "id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, is_round_trip, round_trip_count, logged_at, memo, route:routes(id, wall_type, grade_value, grade_detail, name, hold_count)"
+        "id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, is_round_trip, round_trip_count, logged_at, memo, route:routes(id, wall_type, grade_value, grade_detail, name, hold_count)"
       )
       .eq("profile_id", profileId)
       .order("logged_at", { ascending: false })

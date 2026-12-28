@@ -1,5 +1,6 @@
 "use client";
 
+import { HomeClimberCard } from "@/components/gamification/HomeClimberCard";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { HomeMotion } from "@/components/HomeMotion";
@@ -267,6 +268,7 @@ export default function Home() {
   return (
     <HomeMotion>
       <div className="pt-4 md:pt-6">
+        <HomeClimberCard />
         <div className="mb-6 flex flex-col gap-4 sm:grid sm:grid-cols-2">
           {/* 진행중인 이벤트 */}
           <section aria-label="진행중인 이벤트">

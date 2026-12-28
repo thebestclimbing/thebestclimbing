@@ -22,6 +22,7 @@ export default async function OutdoorExercisePage() {
       attempt_count,
       is_completed,
       completion_requested,
+      rejected_at,
       is_round_trip,
       round_trip_count,
       logged_at,
@@ -39,6 +40,7 @@ export default async function OutdoorExercisePage() {
     attempt_count: number;
     is_completed: boolean;
     completion_requested: boolean;
+    rejected_at: string | null;
     is_round_trip: boolean;
     round_trip_count: number;
     logged_at: string;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import RouteArtFields from "./RouteArtFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import {
   WALL_TYPE_LABELS,
@@ -26,6 +27,8 @@ export default function RouteForm() {
   const [name, setName] = useState("");
   const [holdCount, setHoldCount] = useState(10);
   const [rankPoint, setRankPoint] = useState<number | "">("");
+  const [motionKey, setMotionKey] = useState("");
+  const [stampKey, setStampKey] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,6 +48,8 @@ export default function RouteForm() {
       name: name.trim(),
       hold_count: holdCount,
       rank_point: rankPoint === "" ? null : rankPoint,
+      motion_key: motionKey || null,
+      stamp_key: stampKey || null,
     });
     setLoading(false);
     if (err) {
@@ -110,6 +115,14 @@ export default function RouteForm() {
             className="input-base"
           />
         </div>
+        <RouteArtFields
+          name={name}
+          grade={`${gradeValue}${gradeDetail}`}
+          motionKey={motionKey}
+          stampKey={stampKey}
+          onMotion={setMotionKey}
+          onStamp={setStampKey}
+        />
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-4">

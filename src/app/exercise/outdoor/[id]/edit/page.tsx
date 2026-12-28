@@ -42,6 +42,8 @@ export default async function OutdoorExerciseLogEditPage({
     logged_at: string;
   };
 
+  if (row.is_completed) redirect("/exercise/outdoor/" + id);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">
@@ -49,7 +51,6 @@ export default async function OutdoorExerciseLogEditPage({
       </h1>
       <OutdoorExerciseLogUpdateForm
         logId={row.id}
-        profileId={row.profile_id}
         routes={routes ?? []}
         initial={{
           outdoor_route_id: row.outdoor_route_id,

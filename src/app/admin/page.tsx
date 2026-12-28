@@ -45,6 +45,16 @@ export default function AdminPage() {
             이벤트관리
           </Link>
         </li>
+        <li>
+          <Link href="/admin/completions" className="text-blue-600 hover:underline">
+            완등관리
+          </Link>
+        </li>
+        <li>
+          <Link href="/admin/challenges" className="text-blue-600 hover:underline">
+            챌린지관리
+          </Link>
+        </li>
       </ul>
     </div>
   );

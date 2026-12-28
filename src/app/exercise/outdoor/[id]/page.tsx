@@ -25,6 +25,8 @@ export default async function OutdoorExerciseDetailPage({
       progress_clip_count,
       attempt_count,
       is_completed,
+      completion_requested,
+      rejected_at,
       is_round_trip,
       round_trip_count,
       logged_at,
@@ -51,6 +53,8 @@ export default async function OutdoorExerciseDetailPage({
     progress_clip_count: number;
     attempt_count: number;
     is_completed: boolean;
+    completion_requested: boolean;
+    rejected_at: string | null;
     is_round_trip: boolean;
     round_trip_count: number;
     logged_at: string;
@@ -121,7 +125,7 @@ export default async function OutdoorExerciseDetailPage({
           <div>
             <dt className="text-sm text-[var(--chalk-muted)]">완등여부</dt>
             <dd className="font-medium text-[var(--chalk)]">
-              {row.is_completed ? "완등" : "-"}
+              {row.is_completed ? "완등" : row.completion_requested ? "인증 대기 중" : row.rejected_at ? "인증 안 됨" : "-"}
             </dd>
           </div>
           <div>
@@ -131,11 +135,16 @@ export default async function OutdoorExerciseDetailPage({
             </dd>
           </div>
         </dl>
-        {profileId === user.id && (
+        {profileId === user.id && row.is_completed && (
+          <p className="mt-6 text-sm text-[var(--chalk-muted)]">인증된 완등 기록이라 수정하거나 삭제할 수 없어요. 메모는 목록에서 고칠 수 있어요.</p>
+        )}
+        {profileId === user.id && !row.is_completed && row.rejected_at && (
+          <p className="mt-6 text-sm text-[var(--chalk-muted)]">완등 인증이 안 된 기록이에요. 내용을 고쳐 저장하면 다시 요청돼요.</p>
+        )}
+        {profileId === user.id && !row.is_completed && (
           <div className="mt-6">
             <OutdoorExerciseLogEdit
               logId={row.id}
-              profileId={row.profile_id}
             />
           </div>
         )}

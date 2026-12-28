@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { LogResultFlow } from "@/components/gamification/LogResultFlow";
+import type { LogResult } from "@/lib/gamification/types";
+import { saveLog } from "./actions";
+import { ProgressInput } from "./ProgressInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { RouteSelect } from "@/components/RouteSelect";
 
@@ -24,12 +27,10 @@ interface Initial {
 
 export default function ExerciseLogUpdateForm({
   logId,
-  profileId,
   routes,
   initial,
 }: {
   logId: string;
-  profileId: string;
   routes: RouteRow[];
   initial: Initial;
 }) {
@@ -44,31 +45,31 @@ export default function ExerciseLogUpdateForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const progressHoldCount = Math.max(0, parseInt(progressHoldCountStr, 10) || 0);
-  const roundTripCount = Math.max(0, parseInt(roundTripCountStr, 10) || 0);
+  const [result, setResult] = useState<LogResult | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase
-      .from("exercise_logs")
-      .update({
-        route_id: routeId,
-        progress_hold_count: progressHoldCount,
-        attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-        is_round_trip: roundTripCount > 0,
-        round_trip_count: roundTripCount,
-        logged_at: loggedAt,
-      })
-      .eq("id", logId)
-      .eq("profile_id", profileId);
+    const res = await saveLog("indoor", {
+      logId,
+      routeId,
+      progress: Number(progressHoldCountStr) || 0,
+      attempts: Number(attemptCountStr) || 1,
+      roundTrips: Number(roundTripCountStr) || 0,
+      loggedAt,
+    }).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 다시 시도해 주세요." }));
     setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (!res.ok) {
+      setError(res.error);
       return;
     }
+    // 메모처럼 가볍게 고친 경우엔 "아깝다" 화면을 띄우지 않는다
+    if (res.result.completed || res.result.achievements.length > 0) setResult(res.result);
+    else leave();
+  }
+
+  function leave() {
     router.push("/exercise/" + logId);
     router.refresh();
   }
@@ -90,20 +91,12 @@ export default function ExerciseLogUpdateForm({
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">운동일 *</label>
           <input type="date" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} required className="input-base" />
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">진행한 홀드수</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={progressHoldCountStr}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "");
-              if (v === "" || Number(v) >= 0) setProgressHoldCountStr(v);
-            }}
-            placeholder="0"
-            className="input-base"
-          />
-        </div>
+        <ProgressInput
+          value={progressHoldCountStr}
+          onChange={setProgressHoldCountStr}
+          total={routes.find((r) => r.id === routeId)?.hold_count ?? null}
+          unit="홀드"
+        />
         <div>
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">등반횟수</label>
           <input type="number" min={1} value={attemptCountStr} onChange={(e) => setAttemptCountStr(e.target.value)} className="input-base" />
@@ -133,6 +126,7 @@ export default function ExerciseLogUpdateForm({
           저장
         </SubmitButton>
       </div>
+      {result && <LogResultFlow result={result} onClose={leave} />}
     </form>
   );
 }

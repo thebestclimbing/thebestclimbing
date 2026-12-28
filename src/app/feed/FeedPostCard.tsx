@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberAvatar, MemberTitle } from "@/components/gamification/MemberBadge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FeedPost } from "./types";
@@ -19,9 +20,11 @@ export function FeedPostCard({ post, currentUserId }: { post: FeedPost; currentU
       {/* 헤더: 프로필 */}
       <div className="flex items-center gap-3 p-4">
         <Link href={`/feed/users/${post.author_id}`}>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-semibold text-white">
-            {getInitials(post.author?.name ?? "?")}
-          </span>
+          <MemberAvatar profileId={post.author_id} className="h-9 w-9">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-semibold text-white">
+              {getInitials(post.author?.name ?? "?")}
+            </span>
+          </MemberAvatar>
         </Link>
         <div>
           <Link
@@ -30,6 +33,7 @@ export function FeedPostCard({ post, currentUserId }: { post: FeedPost; currentU
           >
             {post.author?.name ?? "-"}
           </Link>
+          <MemberTitle profileId={post.author_id} />
           <p className="text-xs text-[var(--chalk-muted)]">
             {formatDateTimeKST(post.created_at)}
           </p>

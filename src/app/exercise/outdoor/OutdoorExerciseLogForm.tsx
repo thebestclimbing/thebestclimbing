@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { getTodayISOKST } from "@/lib/date";
+import type { LogResult } from "@/lib/gamification/types";
 import { SubmitButton } from "@/components/SubmitButton";
 import { OutdoorRouteSelect } from "@/components/OutdoorRouteSelect";
-import type { OutdoorLogInsertPayload } from "./OutdoorExerciseLogSection";
+import { saveLog } from "../actions";
+import { ProgressInput } from "../ProgressInput";
 
 interface OutdoorRouteRow {
   id: string;
@@ -17,24 +19,26 @@ interface OutdoorRouteRow {
 }
 
 export default function OutdoorExerciseLogForm({
-  profileId,
   routes,
   completedRouteIds = [],
-  onSuccess,
-  onInsert,
+  initialRouteId = "",
+  lastProgress = {},
+  onSaved,
 }: {
-  profileId: string;
   routes: OutdoorRouteRow[];
   completedRouteIds?: string[];
-  onSuccess?: () => void;
-  onInsert?: (payload: OutdoorLogInsertPayload) => void;
+  /** 미리 골라 둘 코스 */
+  initialRouteId?: string;
+  /** 코스별 지난 진행 기록 */
+  lastProgress?: Record<string, number>;
+  onSaved: (result: LogResult) => void;
 }) {
-  const [routeId, setRouteId] = useState("");
+  const [routeId, setRouteId] = useState(initialRouteId);
   const [progressClipCountStr, setProgressClipCountStr] = useState("");
   const [attemptCountStr, setAttemptCountStr] = useState("1");
   const [roundTripCountStr, setRoundTripCountStr] = useState("");
   const [loggedAt, setLoggedAt] = useState(
-    new Date().toISOString().slice(0, 10)
+    getTodayISOKST()
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -45,45 +49,28 @@ export default function OutdoorExerciseLogForm({
       setError("문제를 선택해 주세요.");
       return;
     }
-    const progressClipCount = Math.max(0, parseInt(progressClipCountStr, 10) || 0);
-    const roundTripCount = Math.max(0, parseInt(roundTripCountStr, 10) || 0);
-    const isRoundTrip = roundTripCount > 0;
-    setError("");
-    setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase.from("outdoor_exercise_logs").insert({
-      profile_id: profileId,
-      outdoor_route_id: routeId,
-      progress_clip_count: progressClipCount,
-      attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-      is_completed: false,
-      completion_requested: false,
-      is_round_trip: isRoundTrip,
-      round_trip_count: roundTripCount,
-      logged_at: loggedAt,
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (progressClipCountStr.trim() === "") {
+      setError("진행한 클립수를 입력해 주세요.");
       return;
     }
-    const selectedRoute = routes.find((r) => r.id === routeId)!;
-    onInsert?.({
-      route: selectedRoute,
-      progress_clip_count: progressClipCount,
-      attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-      is_round_trip: isRoundTrip,
-      round_trip_count: roundTripCount,
-      logged_at: loggedAt,
-    });
-    setRouteId("");
-    setProgressClipCountStr("");
-    setAttemptCountStr("1");
-    setRoundTripCountStr("");
-    setLoggedAt(new Date().toISOString().slice(0, 10));
-    onSuccess?.();
+    setError("");
+    setLoading(true);
+    const res = await saveLog("outdoor", {
+      routeId,
+      progress: Number(progressClipCountStr),
+      attempts: Number(attemptCountStr) || 1,
+      roundTrips: Number(roundTripCountStr) || 0,
+      loggedAt,
+    }).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 기록이 저장됐는지 목록을 확인해 주세요." }));
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    onSaved(res.result);
   }
 
+  const selectedRoute = routes.find((r) => r.id === routeId);
   const isRouteAlreadyCompleted = routeId ? completedRouteIds.includes(routeId) : false;
 
   return (
@@ -103,7 +90,7 @@ export default function OutdoorExerciseLogForm({
             routes={routes}
             value={routeId}
             onChange={setRouteId}
-            onSelectRoute={(r) => setProgressClipCountStr(String(r.clip_count))}
+            onSelectRoute={() => setProgressClipCountStr("")}
             required
           />
         </div>
@@ -111,21 +98,13 @@ export default function OutdoorExerciseLogForm({
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">운동일 *</label>
           <input type="date" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} required className="input-base" />
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">진행한 클립수</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            min={0}
-            value={progressClipCountStr}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "");
-              if (v === "" || Number(v) >= 0) setProgressClipCountStr(v);
-            }}
-            placeholder="0"
-            className="input-base"
-          />
-        </div>
+        <ProgressInput
+          value={progressClipCountStr}
+          onChange={setProgressClipCountStr}
+          total={selectedRoute?.clip_count ?? null}
+          unit="클립"
+          last={lastProgress[routeId]}
+        />
         <div>
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">등반횟수</label>
           <input type="number" min={1} value={attemptCountStr} onChange={(e) => setAttemptCountStr(e.target.value)} className="input-base" />

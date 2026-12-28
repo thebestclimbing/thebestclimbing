@@ -6,15 +6,25 @@ import Link from "next/link";
 import FeedPhotoSlider from "@/components/attendance/feed-photo-slider";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { formatPhone } from "@/lib/format";
+import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
+import { Climber } from "@/components/gamification/Climber";
+import type { ChallengeView } from "@/lib/gamification/types";
+import type { ClimberType } from "@/types/database";
 import { House } from "lucide-react";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "지우기", "0", "확인"];
+
+type Celebration = {
+  climberType: ClimberType | null;
+  monthCount: number | null;
+  achievements: ChallengeView[];
+};
 
 type ProfileRow = { id: string; name: string; phone: string; membership_end: string | null };
 
 export default function AttendancePage() {
   const [digits, setDigits] = useState("");
-  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string; celebration?: Celebration } | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectModal, setSelectModal] = useState<ProfileRow[] | null>(null);
   const defaultBase = process.env.NEXT_PUBLIC_APP_URL || "https://thebestclmbing.vercel.app";
@@ -25,12 +35,12 @@ export default function AttendancePage() {
     }
   }, []);
 
-  // 결과 모달 3초 후 자동 닫기
+  // 결과 모달 자동 닫기 (받은 챌린지가 있으면 조금 더 오래 보여준다)
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => {
       setMessage(null);
-    }, 3000);
+    }, message.celebration?.achievements.length ? 7000 : 3000);
     return () => clearTimeout(t);
   }, [message]);
 
@@ -139,6 +149,11 @@ export default function AttendancePage() {
     setMessage({
       type: "ok",
       text: `${data.profileName}님 출석 완료되었습니다.${expiryText}`,
+      celebration: {
+        climberType: data.climberType ?? null,
+        monthCount: data.monthCount ?? null,
+        achievements: Array.isArray(data.achievements) ? data.achievements : [],
+      },
     });
     setDigits("");
   }
@@ -276,6 +291,7 @@ export default function AttendancePage() {
             className="w-full max-w-sm rounded-t-2xl bg-[var(--surface)] p-6 shadow-lg sm:rounded-2xl border border-[var(--border)]"
             onClick={(e) => e.stopPropagation()}
           >
+            {message.celebration && <AttendanceCelebration {...message.celebration} />}
             <p
               className={`mb-6 text-center text-sm ${
                 message.type === "ok" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
@@ -347,6 +363,30 @@ export default function AttendancePage() {
               취소
             </button>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 여러 회원이 쓰는 공용 화면이라 축하만 보여준다. 칭호 달기는 본인 앱에서 한다. */
+function AttendanceCelebration({ climberType, monthCount, achievements }: Celebration) {
+  return (
+    <div className="mb-4 flex flex-col items-center text-center">
+      {climberType && <Climber type={climberType} pose="wave" className="h-40 w-auto" />}
+      <p className="mt-3 text-2xl font-black text-[var(--chalk)]">출석했어요!</p>
+      {monthCount != null && <p className="mt-1 text-sm text-[var(--chalk-muted)]">이번 달 {monthCount}번째 방문</p>}
+      {achievements.length > 0 && (
+        <div className="mt-4 w-full rounded-2xl bg-[#fff3cf] p-4">
+          <p className="text-sm font-semibold text-[#7a5600]">새 칭호 {achievements.length}개를 받았어요</p>
+          <ul className="mt-3 flex flex-wrap justify-center gap-4">
+            {achievements.slice(0, 3).map((a) => (
+              <li key={a.id} className="flex flex-col items-center gap-1 text-xs font-semibold text-[#4a3500]">
+                <ChallengeBadge badgeKey={a.badgeKey} title="" className="w-16" />
+                {a.title}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

@@ -3,6 +3,8 @@
  * 기획안 docs/기획안.md 기준
  */
 
+import type { ChallengeCondition } from "@/lib/gamification/evaluate";
+
 export type WallType =
   | "vertical"           // 직벽
   | "slight_overhang"    // 약오버벽
@@ -28,6 +30,8 @@ export type GradeDetail = "a" | "b" | "c" | "d";
 export type RankType = "indoor" | "outdoor";
 export type SeasonHalf = "spring" | "winter";
 
+export type ClimberType = "female" | "male";
+
 export type UserRole = "member" | "admin";
 
 export type ReservationStatus = "pending" | "confirmed";
@@ -42,6 +46,11 @@ export interface Profile {
   membership_end: string | null;
   membership_paused?: boolean; // 회원권 정지 여부
   role: UserRole;
+  climber_type: ClimberType | null;
+  title_challenge_id: string | null; // 대표 칭호 (챌린지)
+  title_score_tier: number | null; // 대표 칭호 (점수 칭호). 둘 중 하나만 값이 있다
+  allow_tease: boolean; // 놀림 칭호 받기
+  challenges_synced_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -71,6 +80,9 @@ export interface OutdoorExerciseLog {
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;
+  rejected_at: string | null; // 인증이 안 된 완등
+  reviewed_at: string | null;
+  reviewed_by: string | null;
   memo: string | null;
   created_at: string;
   updated_at: string;
@@ -84,6 +96,9 @@ export interface Route {
   name: string;
   hold_count: number;
   rank_point: number | null;
+  motion_key: string | null; // 완등 모션 (없으면 코스 이름으로 찾고, 그래도 없으면 기본 모션)
+  stamp_key: string | null; // 스탬프 그림
+  archived_at: string | null; // 보관된 코스: 새 기록은 못 남기지만 스탬프는 유지
   created_at: string;
   updated_at: string;
 }
@@ -99,6 +114,10 @@ export interface ExerciseLog {
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;
+  completion_requested: boolean;
+  rejected_at: string | null; // 인증이 안 된 완등
+  reviewed_at: string | null;
+  reviewed_by: string | null;
   memo: string | null;
   created_at: string;
   updated_at: string;
@@ -215,6 +234,35 @@ export interface OutdoorRouteSeasonPoint {
   updated_at: string;
 }
 
+export interface Challenge {
+  id: string;
+  title: string;
+  description: string;
+  message: string;
+  kind: "praise" | "tease";
+  condition: ChallengeCondition;
+  badge_key: string | null;
+  publish_at: string | null; // null = 비공개
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChallengeAchievement {
+  profile_id: string;
+  challenge_id: string;
+  achieved_at: string;
+}
+
+export interface MemberNotice {
+  id: string;
+  profile_id: string;
+  kind: "approved" | "rejected";
+  payload: Record<string, unknown>;
+  seen_at: string | null;
+  created_at: string;
+}
+
 // Supabase 제네릭 타입 (테이블명 매핑)
 export interface Database {
   public: {
@@ -224,6 +272,9 @@ export interface Database {
       outdoor_routes: { Row: OutdoorRoute; Insert: Omit<OutdoorRoute, "id" | "created_at" | "updated_at">; Update: Partial<OutdoorRoute> };
       exercise_logs: { Row: ExerciseLog; Insert: Omit<ExerciseLog, "id" | "created_at" | "updated_at" | "season_id"> & { season_id?: string }; Update: Partial<ExerciseLog> };
       outdoor_exercise_logs: { Row: OutdoorExerciseLog; Insert: Omit<OutdoorExerciseLog, "id" | "created_at" | "updated_at" | "season_id"> & { season_id?: string }; Update: Partial<OutdoorExerciseLog> };
+      challenges: { Row: Challenge; Insert: Omit<Challenge, "id" | "created_at" | "updated_at">; Update: Partial<Challenge> };
+      challenge_achievements: { Row: ChallengeAchievement; Insert: Omit<ChallengeAchievement, "achieved_at">; Update: Partial<ChallengeAchievement> };
+      member_notices: { Row: MemberNotice; Insert: Omit<MemberNotice, "id" | "created_at" | "seen_at">; Update: Partial<MemberNotice> };
       attendances: { Row: Attendance; Insert: Omit<Attendance, "id" | "created_at">; Update: Partial<Attendance> };
       daily_reservations: { Row: DailyReservation; Insert: Omit<DailyReservation, "id" | "created_at" | "updated_at">; Update: Partial<DailyReservation> };
       free_board_posts: { Row: FreeBoardPost; Insert: Omit<FreeBoardPost, "id" | "created_at" | "updated_at">; Update: Partial<FreeBoardPost> };

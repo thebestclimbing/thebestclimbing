@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useOptimistic, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import React, { useMemo, useState } from "react";
+import { LogResultFlow } from "@/components/gamification/LogResultFlow";
+import type { LogResult } from "@/lib/gamification/types";
 import OutdoorExerciseLogAddSection from "./OutdoorExerciseLogAddSection";
 import OutdoorExerciseLogList from "./OutdoorExerciseLogList";
 import type { GradeDetail, GradeValue, OutdoorLocation, HoldColor } from "@/types/database";
@@ -23,6 +24,7 @@ interface LogItem {
   attempt_count: number;
   is_completed: boolean;
   completion_requested: boolean;
+  rejected_at?: string | null;
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;
@@ -38,21 +40,13 @@ interface LogItem {
   };
 }
 
-export interface OutdoorLogInsertPayload {
-  route: OutdoorRouteRow;
-  progress_clip_count: number;
-  attempt_count: number;
-  is_round_trip: boolean;
-  round_trip_count: number;
-  logged_at: string;
-}
-
 export default function OutdoorExerciseLogSection({
   profileId,
   routes,
   completedRouteIds,
   logs,
   completedRouteSeasonDates,
+  initialRouteId,
   children,
 }: {
   profileId: string;
@@ -60,51 +54,28 @@ export default function OutdoorExerciseLogSection({
   completedRouteIds: string[];
   logs: LogItem[];
   completedRouteSeasonDates: Record<string, string>;
+  initialRouteId?: string;
   children?: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [result, setResult] = useState<LogResult | null>(null);
+  // 다시 도전하면 같은 코스를 고른 채 폼을 새로 연다
+  const [retry, setRetry] = useState({ routeId: initialRouteId, key: 0 });
 
-  const [optimisticLogs, addOptimisticLog] = useOptimistic(
-    logs,
-    (state: LogItem[], newLog: LogItem) => [newLog, ...state]
-  );
-
-  function handleInsert(payload: OutdoorLogInsertPayload) {
-    const optimisticLog: LogItem = {
-      id: `optimistic-${Date.now()}`,
-      season_id: null,
-      progress_clip_count: payload.progress_clip_count,
-      attempt_count: payload.attempt_count,
-      is_completed: false,
-      completion_requested: false,
-      is_round_trip: payload.is_round_trip,
-      round_trip_count: payload.round_trip_count,
-      logged_at: payload.logged_at,
-      memo: null,
-      route: {
-        id: payload.route.id,
-        outdoor_location: payload.route.outdoor_location as OutdoorLocation,
-        wall_type: payload.route.wall_type,
-        grade_value: payload.route.grade_value as GradeValue,
-        grade_detail: payload.route.grade_detail as GradeDetail,
-        hold_color: payload.route.hold_color as HoldColor,
-        clip_count: payload.route.clip_count,
-      },
-    };
-    startTransition(() => {
-      addOptimisticLog(optimisticLog);
-      router.refresh();
-    });
-  }
+  const lastProgress = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const log of logs) if (!(log.route.id in map)) map[log.route.id] = log.progress_clip_count;
+    return map;
+  }, [logs]);
 
   return (
     <>
       <OutdoorExerciseLogAddSection
-        profileId={profileId}
+        key={retry.key}
+        initialRouteId={retry.routeId}
+        lastProgress={lastProgress}
         routes={routes}
         completedRouteIds={completedRouteIds}
-        onInsert={handleInsert}
+        onSaved={setResult}
       />
       {children}
       <section className="mt-8 lg:mt-10">
@@ -112,11 +83,21 @@ export default function OutdoorExerciseLogSection({
           기록 목록
         </h2>
         <OutdoorExerciseLogList
-          logs={optimisticLogs}
+          logs={logs}
           profileId={profileId}
           completedRouteSeasonDates={completedRouteSeasonDates}
         />
       </section>
+      {result && (
+        <LogResultFlow
+          result={result}
+          onClose={() => setResult(null)}
+          onRetry={() => {
+            setRetry((r) => ({ routeId: result.route.id, key: r.key + 1 }));
+            setResult(null);
+          }}
+        />
+      )}
     </>
   );
 }

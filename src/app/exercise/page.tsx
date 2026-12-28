@@ -5,9 +5,11 @@ import { getMonthStartEndKST, getWeekStartEndKST } from "@/lib/date";
 import { effectiveProgressCount } from "@/lib/exercise-holds";
 import type { GradeDetail, GradeValue } from "@/types/database";
 import ExerciseLogSection from "./ExerciseLogSection";
+import ExerciseTabs from "./ExerciseTabs";
 import ExerciseMonthStats from "./ExerciseMonthStats";
 
-export default async function ExercisePage() {
+export default async function ExercisePage({ searchParams }: { searchParams: Promise<{ route?: string }> }) {
+  const { route: initialRouteId } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/exercise");
@@ -22,6 +24,7 @@ export default async function ExercisePage() {
       attempt_count,
       is_completed,
       completion_requested,
+      rejected_at,
       is_round_trip,
       round_trip_count,
       logged_at,
@@ -39,6 +42,7 @@ export default async function ExercisePage() {
     attempt_count: number;
     is_completed: boolean;
     completion_requested: boolean;
+    rejected_at: string | null;
     is_round_trip: boolean;
     round_trip_count: number;
     logged_at: string;
@@ -65,6 +69,7 @@ export default async function ExercisePage() {
   const { data: routes } = await supabase
     .from("routes")
     .select("id, wall_type, grade_value, grade_detail, name, hold_count")
+    .is("archived_at", null)
     .order("name");
 
   // 현재 유저가 참여 중인 활성 이벤트의 루트 ID
@@ -192,7 +197,9 @@ export default async function ExercisePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:max-w-5xl lg:px-6 lg:py-10 xl:max-w-6xl xl:px-8 xl:py-12">
+      <ExerciseTabs />
       <ExerciseLogSection
+        initialRouteId={(routes ?? []).some((r) => r.id === initialRouteId) ? initialRouteId : undefined}
         profileId={user.id}
         routes={routes ?? []}
         completedRouteIds={Array.from(

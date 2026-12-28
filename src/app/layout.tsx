@@ -3,6 +3,7 @@ import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import { SplashProvider } from "@/components/SplashProvider";
 import { AppShell } from "@/components/AppShell";
+import { GamificationGate } from "@/components/gamification/GamificationGate";
 import { NoticePopup } from "@/components/NoticePopup";
 
 const notoSans = Noto_Sans_KR({
@@ -54,6 +55,7 @@ export default function RootLayout({
         <SplashProvider>
           <AppShell>{children}</AppShell>
           <NoticePopup />
+          <GamificationGate />
         </SplashProvider>
       </body>
     </html>

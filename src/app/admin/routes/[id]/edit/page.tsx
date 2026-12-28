@@ -22,7 +22,7 @@ export default async function AdminRouteEditPage({
 
   const { data: route, error } = await supabase
     .from("routes")
-    .select("id, wall_type, grade_value, grade_detail, name, hold_count, rank_point")
+    .select("id, wall_type, grade_value, grade_detail, name, hold_count, rank_point, motion_key, stamp_key")
     .eq("id", id)
     .single();
 

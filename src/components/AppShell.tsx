@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberAvatar } from "@/components/gamification/MemberBadge";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -129,6 +130,7 @@ const ADMIN_LINKS = [
   { href: "/admin/attendance", label: "출석관리" },
   { href: "/admin/reservations", label: "예약관리" },
   { href: "/admin/completions", label: "완등관리" },
+  { href: "/admin/challenges", label: "챌린지관리" },
   { href: "/admin/notices", label: "공지관리" },
   { href: "/admin/events", label: "이벤트관리" },
   { href: "/admin/board", label: "게시판관리" },
@@ -502,7 +504,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={`inline-flex items-center transition hover:opacity-80 ${pathname === "/member" ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--surface)] rounded-full" : ""}`}
                 aria-label="마이"
               >
+                <MemberAvatar profileId={user?.id} className="h-7 w-7">
                 <MyAvatar name={profileName} size="sm" active={pathname === "/member"} />
+              </MemberAvatar>
               </Link>
             ) : (
               <Link
@@ -541,7 +545,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={`inline-flex rounded-full transition hover:opacity-80 ${pathname === "/member" ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--surface)]" : ""}`}
               aria-label="마이"
             >
-              <MyAvatar name={profileName} size="sm" active={pathname === "/member"} />
+              <MemberAvatar profileId={user?.id} className="h-7 w-7">
+                <MyAvatar name={profileName} size="sm" active={pathname === "/member"} />
+              </MemberAvatar>
             </Link>
           ) : (
             <Link

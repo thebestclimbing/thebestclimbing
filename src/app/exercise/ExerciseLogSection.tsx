@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useOptimistic, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import React, { useMemo, useState } from "react";
+import { LogResultFlow } from "@/components/gamification/LogResultFlow";
+import type { LogResult } from "@/lib/gamification/types";
 import ExerciseLogAddSection from "./ExerciseLogAddSection";
 import ExerciseLogList from "./ExerciseLogList";
 import type { GradeDetail, GradeValue } from "@/types/database";
@@ -22,6 +23,7 @@ interface LogItem {
   attempt_count: number;
   is_completed: boolean;
   completion_requested: boolean;
+  rejected_at?: string | null;
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;
@@ -36,15 +38,6 @@ interface LogItem {
   };
 }
 
-export interface LogInsertPayload {
-  route: RouteRow;
-  progress_hold_count: number;
-  attempt_count: number;
-  is_round_trip: boolean;
-  round_trip_count: number;
-  logged_at: string;
-}
-
 export default function ExerciseLogSection({
   profileId,
   routes,
@@ -52,6 +45,7 @@ export default function ExerciseLogSection({
   eventRouteIds,
   logs,
   completedRouteSeasonDates,
+  initialRouteId,
   children,
 }: {
   profileId: string;
@@ -60,51 +54,29 @@ export default function ExerciseLogSection({
   eventRouteIds: string[];
   logs: LogItem[];
   completedRouteSeasonDates: Record<string, string>;
+  initialRouteId?: string;
   children?: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [result, setResult] = useState<LogResult | null>(null);
+  // 다시 도전하면 같은 코스를 고른 채 폼을 새로 연다
+  const [retry, setRetry] = useState({ routeId: initialRouteId, key: 0 });
 
-  const [optimisticLogs, addOptimisticLog] = useOptimistic(
-    logs,
-    (state: LogItem[], newLog: LogItem) => [newLog, ...state]
-  );
-
-  function handleInsert(payload: LogInsertPayload) {
-    const optimisticLog: LogItem = {
-      id: `optimistic-${Date.now()}`,
-      season_id: null,
-      progress_hold_count: payload.progress_hold_count,
-      attempt_count: payload.attempt_count,
-      is_completed: false,
-      completion_requested: false,
-      is_round_trip: payload.is_round_trip,
-      round_trip_count: payload.round_trip_count,
-      logged_at: payload.logged_at,
-      memo: null,
-      route: {
-        id: payload.route.id,
-        wall_type: payload.route.wall_type,
-        grade_value: payload.route.grade_value as GradeValue,
-        grade_detail: payload.route.grade_detail as GradeDetail,
-        name: payload.route.name,
-        hold_count: payload.route.hold_count,
-      },
-    };
-    startTransition(() => {
-      addOptimisticLog(optimisticLog);
-      router.refresh();
-    });
-  }
+  const lastProgress = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const log of logs) if (!(log.route.id in map)) map[log.route.id] = log.progress_hold_count;
+    return map;
+  }, [logs]);
 
   return (
     <>
       <ExerciseLogAddSection
-        profileId={profileId}
+        key={retry.key}
+        initialRouteId={retry.routeId}
+        lastProgress={lastProgress}
         routes={routes}
         completedRouteIds={completedRouteIds}
         eventRouteIds={eventRouteIds}
-        onInsert={handleInsert}
+        onSaved={setResult}
       />
       {children}
       <section className="mt-8 lg:mt-10">
@@ -112,11 +84,21 @@ export default function ExerciseLogSection({
           기록 목록
         </h2>
         <ExerciseLogList
-          logs={optimisticLogs}
+          logs={logs}
           profileId={profileId}
           completedRouteSeasonDates={completedRouteSeasonDates}
         />
       </section>
+      {result && (
+        <LogResultFlow
+          result={result}
+          onClose={() => setResult(null)}
+          onRetry={() => {
+            setRetry((r) => ({ routeId: result.route.id, key: r.key + 1 }));
+            setResult(null);
+          }}
+        />
+      )}
     </>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ExerciseLogForm from "./ExerciseLogForm";
-import type { LogInsertPayload } from "./ExerciseLogSection";
+import type { LogResult } from "@/lib/gamification/types";
 
 interface RouteRow {
   id: string;
@@ -15,19 +15,22 @@ interface RouteRow {
 }
 
 export default function ExerciseLogAddSection({
-  profileId,
   routes,
   completedRouteIds = [],
   eventRouteIds = [],
-  onInsert,
+  initialRouteId,
+  lastProgress,
+  onSaved,
 }: {
-  profileId: string;
   routes: RouteRow[];
   completedRouteIds?: string[];
   eventRouteIds?: string[];
-  onInsert?: (payload: LogInsertPayload) => void;
+  /** 값이 있으면 이 코스를 고른 채 폼을 열어 둔다 */
+  initialRouteId?: string;
+  lastProgress: Record<string, number>;
+  onSaved: (result: LogResult) => void;
 }) {
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(!!initialRouteId);
 
   return (
     <section className="mb-6 md:mb-8 lg:mb-10">
@@ -86,12 +89,15 @@ export default function ExerciseLogAddSection({
             transition={{ duration: 0.25, ease: "easeOut" }}
           >
             <ExerciseLogForm
-              profileId={profileId}
               routes={routes}
               completedRouteIds={completedRouteIds}
               eventRouteIds={eventRouteIds}
-              onSuccess={() => setShowForm(false)}
-              onInsert={onInsert}
+              initialRouteId={initialRouteId}
+              lastProgress={lastProgress}
+              onSaved={(result) => {
+                setShowForm(false);
+                onSaved(result);
+              }}
             />
           </motion.div>
         )}

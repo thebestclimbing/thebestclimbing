@@ -28,6 +28,8 @@ export default async function ExerciseLogEditPage({
   const { data: routes } = await supabase
     .from("routes")
     .select("id, name, hold_count")
+    // 보관된 코스라도 이 기록이 쓰던 코스는 고를 수 있어야 한다
+    .or(`archived_at.is.null,id.eq.${(log as { route_id: string }).route_id}`)
     .order("name");
 
   const row = log as {
@@ -42,6 +44,8 @@ export default async function ExerciseLogEditPage({
     logged_at: string;
   };
 
+  if (row.is_completed) redirect("/exercise/" + id);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">
@@ -49,7 +53,6 @@ export default async function ExerciseLogEditPage({
       </h1>
       <ExerciseLogUpdateForm
         logId={row.id}
-        profileId={row.profile_id}
         routes={routes ?? []}
         initial={{
           route_id: row.route_id,

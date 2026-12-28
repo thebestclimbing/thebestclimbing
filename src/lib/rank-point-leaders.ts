@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type RankPointLeader = { rank: number; name: string; point: number; id?: string };
 
 /** 프로필별 랭크포인트 합계(루트당 1회, 특정 시즌 기준) 전체 목록 생성, 동점 공동순위 적용 */
-async function getFullRankingList(
+export async function getFullRankingList(
   supabase: ReturnType<typeof createAdminClient>,
   seasonId: string
 ): Promise<RankPointLeader[]> {

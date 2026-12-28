@@ -205,3 +205,11 @@ body {
   height: 1em;
   border-width: 1.5px;
 }
+
+/* 리뉴얼 화면 전용 색 (디자인.png 시안). 전체 리뉴얼이 끝나면 :root로 옮긴다. */
+.renewal {
+  --primary: #117c46;
+  --primary-hover: #0c6639;
+  --primary-muted: #e7f3ea;
+  --surface-muted: #f3f6f4;
+}

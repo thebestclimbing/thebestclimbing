@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { LogResultFlow } from "@/components/gamification/LogResultFlow";
+import type { LogResult } from "@/lib/gamification/types";
+import { saveLog } from "../actions";
+import { ProgressInput } from "../ProgressInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { OutdoorRouteSelect } from "@/components/OutdoorRouteSelect";
 
@@ -28,12 +31,10 @@ interface Initial {
 
 export default function OutdoorExerciseLogUpdateForm({
   logId,
-  profileId,
   routes,
   initial,
 }: {
   logId: string;
-  profileId: string;
   routes: OutdoorRouteRow[];
   initial: Initial;
 }) {
@@ -48,31 +49,31 @@ export default function OutdoorExerciseLogUpdateForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const progressClipCount = Math.max(0, parseInt(progressClipCountStr, 10) || 0);
-  const roundTripCount = Math.max(0, parseInt(roundTripCountStr, 10) || 0);
+  const [result, setResult] = useState<LogResult | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase
-      .from("outdoor_exercise_logs")
-      .update({
-        outdoor_route_id: routeId,
-        progress_clip_count: progressClipCount,
-        attempt_count: Math.max(1, parseInt(attemptCountStr, 10) || 1),
-        is_round_trip: roundTripCount > 0,
-        round_trip_count: roundTripCount,
-        logged_at: loggedAt,
-      })
-      .eq("id", logId)
-      .eq("profile_id", profileId);
+    const res = await saveLog("outdoor", {
+      logId,
+      routeId,
+      progress: Number(progressClipCountStr) || 0,
+      attempts: Number(attemptCountStr) || 1,
+      roundTrips: Number(roundTripCountStr) || 0,
+      loggedAt,
+    }).catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 다시 시도해 주세요." }));
     setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (!res.ok) {
+      setError(res.error);
       return;
     }
+    // 메모처럼 가볍게 고친 경우엔 "아깝다" 화면을 띄우지 않는다
+    if (res.result.completed || res.result.achievements.length > 0) setResult(res.result);
+    else leave();
+  }
+
+  function leave() {
     router.push("/exercise/outdoor/" + logId);
     router.refresh();
   }
@@ -94,20 +95,12 @@ export default function OutdoorExerciseLogUpdateForm({
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">운동일 *</label>
           <input type="date" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} required className="input-base" />
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">진행한 클립수</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={progressClipCountStr}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "");
-              if (v === "" || Number(v) >= 0) setProgressClipCountStr(v);
-            }}
-            placeholder="0"
-            className="input-base"
-          />
-        </div>
+        <ProgressInput
+          value={progressClipCountStr}
+          onChange={setProgressClipCountStr}
+          total={routes.find((r) => r.id === routeId)?.clip_count ?? null}
+          unit="클립"
+        />
         <div>
           <label className="mb-1 block text-sm text-[var(--chalk-muted)]">등반횟수</label>
           <input type="number" min={1} value={attemptCountStr} onChange={(e) => setAttemptCountStr(e.target.value)} className="input-base" />
@@ -137,6 +130,7 @@ export default function OutdoorExerciseLogUpdateForm({
           저장
         </SubmitButton>
       </div>
+      {result && <LogResultFlow result={result} onClose={leave} />}
     </form>
   );
 }
