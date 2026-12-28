@@ -9,6 +9,7 @@ import { SCORE_TITLES, scoreTier } from "@/lib/gamification/evaluate";
 import { evaluateMember, getMemberBadges, memberSeasonPoint } from "@/lib/gamification/server";
 import ExerciseTabs from "../ExerciseTabs";
 import ChallengeBoard from "./ChallengeBoard";
+import { challengeDetails } from "./details";
 
 export default async function ChallengesPage() {
   const supabase = await createClient();
@@ -16,11 +17,12 @@ export default async function ChallengesPage() {
   if (!user) redirect("/login?next=/exercise/challenges");
 
   const admin = createAdminClient();
-  const [{ states }, badges, point] = await Promise.all([
+  const [evaluation, badges, point] = await Promise.all([
     evaluateMember(admin, user.id),
     getMemberBadges(admin, [user.id]),
     memberSeasonPoint(admin, user.id),
   ]);
+  const { states } = evaluation;
   const tier = scoreTier(point);
   const worn = badges[user.id];
   const achieved = states.filter((s) => s.achieved).length;
@@ -40,7 +42,7 @@ export default async function ChallengesPage() {
         </div>
         <Climber type={worn?.climberType} pose="wave" className="hidden h-[148px] w-auto shrink-0 md:block" />
       </section>
-      <ChallengeBoard states={states} />
+      <ChallengeBoard states={states} details={challengeDetails(evaluation)} />
       <section className={`${card} mt-5 p-[18px] md:p-7`}>
         <h2 className="text-[18px] font-semibold text-[var(--chalk)]">점수 칭호</h2>
         <p className="mb-2 mt-1 text-[13px] text-[#4b5a52] md:mb-5">점수를 쌓으면 자동으로 받아요. 시즌이 바뀌면 다시 시작해요.</p>

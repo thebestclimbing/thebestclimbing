@@ -107,35 +107,67 @@ export function collectStamps(logs: EvalLog[]): Map<string, Stamp> {
   return stamps;
 }
 
-/** 조건을 만족하는 기록이 끊기지 않고 이어진 최대 길이 */
-function longestStreak(logs: EvalLog[], key: (log: EvalLog) => string | null): number {
-  let best = 0;
-  let run = 0;
+/** 조건을 만족하며 끊기지 않고 가장 길게 이어진 기록들 */
+function longestStreak(logs: EvalLog[], key: (log: EvalLog) => string | null): EvalLog[] {
+  let best: EvalLog[] = [];
+  let run: EvalLog[] = [];
   let prev: string | null = null;
   for (const log of chronological(logs)) {
     const k = key(log);
-    run = k === null ? 0 : k === prev ? run + 1 : 1;
+    run = k === null ? [] : k === prev ? [...run, log] : [log];
     prev = k;
-    best = Math.max(best, run);
+    if (run.length > best.length) best = run;
   }
   return best;
 }
 
-/** 코스별 첫 완등까지 쌓인 도전 횟수 중 최댓값 */
-function mostAttemptsBeforeCompletion(logs: EvalLog[]): number {
-  const attempts = new Map<string, number>();
+export const totalAttempts = (logs: EvalLog[]) => logs.reduce((sum, l) => sum + Math.max(1, l.attempts), 0);
+
+/** 첫 완등까지 가장 많이 도전한 코스의 기록들 (완등한 기록까지) */
+function hardestWonLogs(logs: EvalLog[]): EvalLog[] {
+  const tries = new Map<string, EvalLog[]>();
   const done = new Set<string>();
-  let best = 0;
+  let best: EvalLog[] = [];
   for (const log of chronological(logs)) {
     if (done.has(log.routeId)) continue;
-    const sum = (attempts.get(log.routeId) ?? 0) + Math.max(1, log.attempts);
-    attempts.set(log.routeId, sum);
+    const list = [...(tries.get(log.routeId) ?? []), log];
+    tries.set(log.routeId, list);
     if (countsAsStamp(log.status)) {
       done.add(log.routeId);
-      best = Math.max(best, sum);
+      if (totalAttempts(list) > totalAttempts(best)) best = list;
     }
   }
   return best;
+}
+
+/** 챌린지 판정의 근거가 된 기록. 출석처럼 코스와 상관없는 조건은 비어 있다. */
+export function challengeLogs(condition: ChallengeCondition, ctx: EvalContext): EvalLog[] {
+  const completed = () => ctx.logs.filter((l) => countsAsStamp(l.status));
+  switch (condition.type) {
+    case "routes_all":
+      return completed().filter((l) => condition.routeIds.includes(l.routeId));
+    case "completed_routes":
+      return completed().filter(
+        (l) => inGradeRange(l.grade, condition) && (!condition.wallTypes?.length || condition.wallTypes.includes(l.wallType))
+      );
+    case "same_route_streak":
+      return longestStreak(ctx.logs, (l) => (inGradeRange(l.grade, condition) ? l.routeId : null));
+    case "wall_streak":
+      return longestStreak(ctx.logs, (l) => (condition.wallTypes.includes(l.wallType) ? "match" : null));
+    case "persistent":
+      return hardestWonLogs(ctx.logs);
+    case "tried_routes":
+      return ctx.logs;
+    case "near_miss":
+      return ctx.logs.filter((l) => {
+        const left = l.holdCount - l.progress;
+        return l.progress > 0 && left > 0 && left <= condition.remaining;
+      });
+    case "first_ascent":
+      return completed().filter((l) => ctx.firstAscentRouteIds.includes(l.routeId));
+    case "attendance_month":
+      return [];
+  }
 }
 
 export function evaluateCondition(condition: ChallengeCondition, ctx: EvalContext): Progress {
@@ -143,47 +175,21 @@ export function evaluateCondition(condition: ChallengeCondition, ctx: EvalContex
     const goal = Math.max(1, target);
     return { current: Math.min(current, goal), target: goal, achieved: reached >= goal };
   };
-  const completed = () => ctx.logs.filter((l) => countsAsStamp(l.status));
-  const distinctRoutes = (logs: EvalLog[]) => new Set(logs.map((l) => l.routeId)).size;
+  const logs = challengeLogs(condition, ctx);
+  const distinctRoutes = () => new Set(logs.map((l) => l.routeId)).size;
 
   switch (condition.type) {
-    case "routes_all": {
-      const targets = new Set(condition.routeIds);
-      return result(distinctRoutes(completed().filter((l) => targets.has(l.routeId))), targets.size);
-    }
+    case "routes_all":
+      return result(distinctRoutes(), new Set(condition.routeIds).size);
     case "completed_routes":
-      return result(
-        distinctRoutes(
-          completed().filter(
-            (l) =>
-              inGradeRange(l.grade, condition) &&
-              (!condition.wallTypes?.length || condition.wallTypes.includes(l.wallType))
-          )
-        ),
-        condition.count
-      );
-    case "same_route_streak":
-      return result(
-        longestStreak(ctx.logs, (l) => (inGradeRange(l.grade, condition) ? l.routeId : null)),
-        condition.count
-      );
-    case "wall_streak":
-      return result(
-        longestStreak(ctx.logs, (l) => (condition.wallTypes.includes(l.wallType) ? "match" : null)),
-        condition.count
-      );
-    case "persistent":
-      return result(mostAttemptsBeforeCompletion(ctx.logs), condition.attempts);
     case "tried_routes":
-      return result(distinctRoutes(ctx.logs), condition.count);
+      return result(distinctRoutes(), condition.count);
+    case "same_route_streak":
+    case "wall_streak":
     case "near_miss":
-      return result(
-        ctx.logs.filter((l) => {
-          const left = l.holdCount - l.progress;
-          return l.progress > 0 && left > 0 && left <= condition.remaining;
-        }).length,
-        condition.count
-      );
+      return result(logs.length, condition.count);
+    case "persistent":
+      return result(totalAttempts(logs), condition.attempts);
     case "first_ascent":
       return result(ctx.firstAscentRouteIds.length, condition.count);
     case "attendance_month": {

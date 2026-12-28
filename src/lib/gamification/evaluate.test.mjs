@@ -1,7 +1,7 @@
 // 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, parseCondition, scoreTier } from "./evaluate.ts";
+import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, parseCondition, scoreTier } from "./evaluate.ts";
 
 let seq = 0;
 const log = (o = {}) => {
@@ -103,4 +103,17 @@ test("관리자 입력 검증", () => {
 
 test("점수 칭호 경계값", () => {
   assert.deepEqual([0, 1, 29, 30, 99, 100, 199, 200].map(scoreTier), [0, 1, 1, 2, 2, 3, 3, 4]);
+});
+
+test("판정 근거: 조건에 맞는 기록만 돌려준다", () => {
+  const ids = (c, logs, o) => challengeLogs(c, ctx(logs, o)).map((l) => l.routeId);
+  const logs = [
+    log({ routeId: "a", wallType: "overhang" }), log({ routeId: "b", status: "rejected", wallType: "overhang" }),
+    log({ routeId: "c", status: "pending", wallType: "overhang" }), log({ routeId: "d" }),
+  ];
+  assert.deepEqual(ids({ type: "completed_routes", count: 1, wallTypes: ["overhang"] }, logs), ["a", "c"]);
+  assert.deepEqual(ids({ type: "wall_streak", count: 1, wallTypes: ["overhang"] }, logs), ["a", "b", "c"]);
+  assert.deepEqual(ids({ type: "first_ascent", count: 1 }, logs, { firstAscentRouteIds: ["d"] }), ["d"]);
+  assert.deepEqual(ids({ type: "persistent", attempts: 3 }, [log({ routeId: "a" }), log({ routeId: "b", status: "none", attempts: 2 }), log({ routeId: "b" }), log({ routeId: "b" })]), ["b", "b"]);
+  assert.deepEqual(ids({ type: "attendance_month", count: 1 }, logs), []);
 });
