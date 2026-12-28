@@ -10,8 +10,6 @@ const LINKS = [
   { href: "/feed", label: "피드" },
   { href: "/gallery", label: "사진첩" },
   { href: "/exercise/members", label: "회원 운동일지" },
-  { href: "/statistics/outdoor-ranking", label: "외벽랭크" },
-  { href: "/statistics/member-completions", label: "회원별 루트 완등" },
   { href: "/statistics/route-holds", label: "루트별 평균 홀드수" },
   { href: "/statistics/route-completions", label: "루트별 완등" },
   { href: "/reservation", label: "일일체험 예약" },

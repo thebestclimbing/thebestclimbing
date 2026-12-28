@@ -61,3 +61,15 @@ export function formatMonthDay(isoDate: string): string {
   const text = `${m}월 ${d}일`;
   return y === Number(getTodayISOKST().slice(0, 4)) ? text : `${y}년 ${text}`;
 }
+
+/** 이번 달부터 거꾸로 n개월 (YYYY-MM) */
+export function lastMonths(n: number): string[] {
+  const [y, m] = getTodayISOKST().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
+}
+
+/** YYYY-MM → 그 달의 1일과 말일 */
+export function monthRange(month: string): { start: string; end: string } {
+  const [y, m] = month.split("-").map(Number);
+  return { start: `${month}-01`, end: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+}

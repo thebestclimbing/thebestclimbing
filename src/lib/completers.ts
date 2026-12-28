@@ -1,145 +1,38 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
-import { WALL_TYPE_LABELS, formatGrade } from "@/types/database";
-import type { GradeDetail, GradeValue } from "@/types/database";
-import { getTodayISOKST, getWeekStartEndKST, getMonthStartEndKST } from "@/lib/date";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { gradeRank } from "@/lib/gamification/evaluate";
 
-export interface CompleterRow {
+export type Completer = { key: string; profileId: string; name: string; routeName: string; date: string };
+
+type Row = {
   id: string;
+  profile_id: string;
+  route_id: string;
   logged_at: string;
-  route: {
-    id: string;
-    wall_type: string;
-    grade_value: GradeValue;
-    grade_detail: GradeDetail;
-    name: string;
-    hold_count: number;
-  } | null;
-  profile: { id: string; name: string } | null;
-}
+  route: { name: string; grade_value: string; grade_detail: string } | null;
+  profile: { name: string | null } | null;
+};
 
-export interface CompleterDisplay {
-  wallTypeLabel: string;
-  routeName: string;
-  grade: string;
-  memberName: string;
-}
-
-const GRADE_ORDER: GradeValue[] = ["5.9", "10", "11", "12", "13"];
-const DETAIL_ORDER: GradeDetail[] = ["a", "b", "c", "d"];
-
-function gradeRank(gradeValue: GradeValue, gradeDetail: GradeDetail): number {
-  const v = GRADE_ORDER.indexOf(gradeValue);
-  const d = DETAIL_ORDER.indexOf(gradeDetail);
-  return v * 10 + d;
-}
-
-function hasValidRoute(row: CompleterRow): row is CompleterRow & { route: NonNullable<CompleterRow["route"]> } {
-  return row.route != null && row.route.grade_value != null && row.route.grade_detail != null;
-}
-
-function sortCompleters(
-  a: CompleterRow & { route: NonNullable<CompleterRow["route"]> },
-  b: CompleterRow & { route: NonNullable<CompleterRow["route"]> }
-): number {
-  const rankA = gradeRank(
-    a.route.grade_value as GradeValue,
-    a.route.grade_detail as GradeDetail
+/** 기간 안에 승인된 완등. 같은 회원의 같은 코스는 한 번만, 최근 날짜와 어려운 코스부터 */
+export async function getCompletersInRange(admin: ReturnType<typeof createAdminClient>, range: { start: string; end: string }): Promise<Completer[]> {
+  const rows = await fetchAll<Row>((a, b) =>
+    admin
+      .from("exercise_logs")
+      .select("id, profile_id, route_id, logged_at, route:routes(name, grade_value, grade_detail), profile:profiles(name)")
+      .eq("is_completed", true)
+      .gte("logged_at", range.start)
+      .lte("logged_at", range.end)
+      .order("logged_at", { ascending: false })
+      .order("id")
+      .range(a, b)
   );
-  const rankB = gradeRank(
-    b.route.grade_value as GradeValue,
-    b.route.grade_detail as GradeDetail
-  );
-  return rankB - rankA;
-}
-
-function toDisplay(
-  row: CompleterRow & { route: NonNullable<CompleterRow["route"]> }
-): CompleterDisplay {
-  const wallTypeLabel =
-    WALL_TYPE_LABELS[row.route.wall_type as keyof typeof WALL_TYPE_LABELS] ?? row.route.wall_type;
-  return {
-    wallTypeLabel,
-    routeName: row.route.name,
-    grade: formatGrade(
-      row.route.grade_value as GradeValue,
-      row.route.grade_detail as GradeDetail
-    ),
-    memberName: row.profile?.name ?? "-",
-  };
-}
-
-function normalizeCompleterRows(
-  data: unknown[]
-): CompleterRow[] {
-  const raw = data as Array<{
-    id: string;
-    logged_at: string;
-    route: CompleterRow["route"] | CompleterRow["route"][];
-    profile: CompleterRow["profile"] | (CompleterRow["profile"] extends null ? never : NonNullable<CompleterRow["profile"]>[]) | null;
-  }>;
-  return raw.map((r) => ({
-    ...r,
-    route: Array.isArray(r.route) ? r.route[0] : r.route,
-    profile: Array.isArray(r.profile) ? r.profile[0] ?? null : r.profile,
-  })) as CompleterRow[];
-}
-
-/** 동일 회원·동일 루트 중복 제거 (각 목록 내에서 1건만) */
-function dedupeByProfileAndRoute<T extends { profile: { id: string } | null; route: { id: string } }>(
-  rows: T[]
-): T[] {
+  const level = (r: Row) => (r.route ? gradeRank(`${r.route.grade_value}${r.route.grade_detail}`) : -1);
   const seen = new Set<string>();
-  return rows.filter((r) => {
-    const key = `${r.profile?.id ?? ""}-${r.route.id}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-/** 기간 내 완등자 조회 (공통 로직, API·서버 양쪽에서 사용) */
-export async function getCompletersInRange(
-  supabase: SupabaseClient,
-  startDate: string,
-  endDate: string,
-  max = 3
-): Promise<CompleterDisplay[]> {
-  const { data, error } = await supabase
-    .from("exercise_logs")
-    .select(
-      `
-      id,
-      logged_at,
-      route:routes(id, wall_type, grade_value, grade_detail, name, hold_count),
-      profile:profiles(id, name)
-    `
-    )
-    .eq("is_completed", true)
-    .gte("logged_at", startDate)
-    .lte("logged_at", endDate);
-
-  if (error) return [];
-  const rows = normalizeCompleterRows(data ?? []).filter(hasValidRoute);
-  const deduped = dedupeByProfileAndRoute(rows);
-  deduped.sort(sortCompleters);
-  return deduped.slice(0, max).map(toDisplay);
-}
-
-export async function getTodayCompleters(max = 3): Promise<CompleterDisplay[]> {
-  const supabase = await createClient();
-  const today = getTodayISOKST();
-  return getCompletersInRange(supabase, today, today, max);
-}
-
-export async function getWeeklyCompleters(max = 3): Promise<CompleterDisplay[]> {
-  const supabase = await createClient();
-  const { start, end } = getWeekStartEndKST();
-  return getCompletersInRange(supabase, start, end, max);
-}
-
-export async function getMonthlyCompleters(max = 3): Promise<CompleterDisplay[]> {
-  const supabase = await createClient();
-  const { start, end } = getMonthStartEndKST();
-  return getCompletersInRange(supabase, start, end, max);
+  return rows
+    .filter((r) => {
+      const key = `${r.profile_id}/${r.route_id}`;
+      return r.route && !seen.has(key) && seen.add(key);
+    })
+    .sort((a, b) => b.logged_at.localeCompare(a.logged_at) || level(b) - level(a))
+    .map((r) => ({ key: r.id, profileId: r.profile_id, name: r.profile?.name ?? "-", routeName: r.route!.name, date: r.logged_at }));
 }

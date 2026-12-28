@@ -12,27 +12,14 @@ import {
   type EvalContext,
   type EvalLog,
 } from "./evaluate";
-import { getFullRankingList } from "@/lib/rank-point-leaders";
+import { getRanking, loadSeasonPoints, type RankEntry } from "@/lib/rankings";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { rankHint } from "./rank-hint";
 import type { ChallengeState, ChallengeView, HomeRank, HomeStamp, HomeSummary, MemberBadge } from "./types";
 
 export type Admin = ReturnType<typeof createAdminClient>;
 
-const PAGE = 1000;
-
-/** Supabase는 한 번에 최대 1000행만 주므로 끝까지 나눠 읽는다. */
-export async function fetchAll<T>(
-  query: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    const page = (data ?? []) as T[];
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
-}
+export { fetchAll };
 
 export type RouteInfo = {
   id: string;
@@ -255,11 +242,7 @@ export async function currentSeasonId(admin: Admin, type: RankType): Promise<str
 export async function seasonPoints(admin: Admin, type: RankType): Promise<Map<string, number>> {
   const seasonId = await currentSeasonId(admin, type);
   if (!seasonId) return new Map();
-  const { data } = await admin
-    .from(type === "indoor" ? "route_season_points" : "outdoor_route_season_points")
-    .select("route_id, rank_point")
-    .eq("season_id", seasonId);
-  return new Map((data ?? []).map((p) => [p.route_id as string, p.rank_point as number]));
+  return loadSeasonPoints(admin, type, seasonId);
 }
 
 /** 이번 시즌 센터랭크 점수 (승인된 완등, 코스당 1회) */
@@ -293,9 +276,13 @@ function toBadge(row: BadgeRow): MemberBadge {
 /** 이름 옆에 보여줄 캐릭터와 칭호. 다른 회원에게 공개되는 정보만 담는다. */
 export async function getMemberBadges(admin: Admin, ids: string[]): Promise<Record<string, MemberBadge>> {
   if (ids.length === 0) return {};
-  const { data, error } = await admin.from("profiles").select(BADGE_COLUMNS).in("id", ids);
-  if (error) throw new Error(error.message);
-  return Object.fromEntries(((data ?? []) as unknown as BadgeRow[]).map((row) => [row.id, toBadge(row)]));
+  // 주소가 너무 길어지지 않게 100명씩 나눠 읽는다
+  const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, (i + 1) * 100));
+  const results = await Promise.all(parts.map((part) => admin.from("profiles").select(BADGE_COLUMNS).in("id", part)));
+  return Object.fromEntries(results.flatMap(({ data, error }) => {
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as unknown as BadgeRow[]).map((row) => [row.id, toBadge(row)]);
+  }));
 }
 
 /** 시즌이 바뀌어 점수가 내려가면 달고 있던 점수 칭호를 뗀다. */
@@ -307,16 +294,11 @@ export async function dropStaleScoreTitle(admin: Admin, profileId: string, tier:
 const HOME_STAMPS = 6;
 const SUGGESTION_COUNT = 3;
 
-async function loadHomeRank(admin: Admin, profileId: string, routes: RouteInfo[], logs: MemberLog[]) {
-  const pointByRoute = new Map<string, number>();
+/** 이번 시즌 내 센터랭크와 다음 순위 안내. 이미 구한 순위가 있으면 넘겨서 다시 읽지 않게 한다. */
+export async function loadHomeRank(admin: Admin, profileId: string, routes: RouteInfo[], logs: MemberLog[], known?: RankEntry[]) {
   const seasonId = await currentSeasonId(admin, "indoor");
-  if (!seasonId) return { rank: null as HomeRank | null, pointByRoute };
-  const [{ data: points, error }, ranking] = await Promise.all([
-    admin.from("route_season_points").select("route_id, rank_point").eq("season_id", seasonId),
-    getFullRankingList(admin, seasonId),
-  ]);
-  if (error) throw new Error(error.message);
-  for (const p of points ?? []) pointByRoute.set(p.route_id as string, p.rank_point as number);
+  if (!seasonId) return { rank: null as HomeRank | null, pointByRoute: new Map<string, number>() };
+  const [pointByRoute, ranking] = await Promise.all([loadSeasonPoints(admin, "indoor", seasonId), known ?? getRanking(admin, "indoor", seasonId)]);
 
   const mine = ranking.find((r) => r.id === profileId);
   if (!mine) return { rank: null, pointByRoute };

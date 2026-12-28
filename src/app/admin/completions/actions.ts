@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/require-admin";
-import { getFullRankingList as indoorRanking } from "@/lib/rank-point-leaders";
-import { getFullRankingList as outdoorRanking } from "@/lib/outdoor-rank-point-leaders";
+import { getRanking, type RankEntry } from "@/lib/rankings";
 import { collectStamps } from "@/lib/gamification/evaluate";
 import { gradeOf, loadMemberLogs, loadRoutes, revokeBrokenChallenges } from "@/lib/gamification/server";
 import type { LogKind, ReviewNotice } from "@/lib/gamification/types";
@@ -24,14 +23,16 @@ export async function reviewCompletion(kind: LogKind, logId: string, decision: "
   const admin = createAdminClient();
   const outdoor = kind === "outdoor";
   const table = outdoor ? "outdoor_exercise_logs" : "exercise_logs";
-  const ranking = outdoor ? outdoorRanking : indoorRanking;
 
   const { data: target } = await admin.from(table).select("*").eq("id", logId).maybeSingle();
   if (!target) return { ok: false, error: "기록을 찾을 수 없습니다." };
   const profileId = target.profile_id as string;
-  const seasonId = target.season_id as string;
+  const seasonId = target.season_id as string | null;
+  // 순위는 안내에만 쓰므로 조회에 실패해도 승인은 진행한다
+  const ranking = async (): Promise<RankEntry[]> =>
+    seasonId ? getRanking(admin, outdoor ? "outdoor" : "indoor", seasonId).catch(() => []) : [];
 
-  const before = decision === "approve" ? await ranking(admin, seasonId) : [];
+  const before = decision === "approve" ? await ranking() : [];
 
   const now = new Date().toISOString();
   const { data: updated, error } = await admin
@@ -78,9 +79,9 @@ export async function reviewCompletion(kind: LogKind, logId: string, decision: "
       }
     }
     if (decision === "approve") {
-      const mine = (list: Awaited<ReturnType<typeof ranking>>) => list.find((l) => l.id === profileId);
+      const mine = (list: RankEntry[]) => list.find((l) => l.id === profileId);
       const prev = mine(before);
-      const next = mine(await ranking(admin, seasonId));
+      const next = mine(await ranking());
       payload.points = Math.max(0, (next?.point ?? 0) - (prev?.point ?? 0));
       payload.rankBefore = prev && prev.point > 0 ? prev.rank : null;
       payload.rankAfter = next?.rank ?? null;

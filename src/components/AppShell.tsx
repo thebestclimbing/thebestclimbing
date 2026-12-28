@@ -23,7 +23,7 @@ const isActive = (pathname: string, item: (typeof MENU)[number]) =>
 /** 하단 탭바를 보여주는 화면. 상세·입력 화면에서는 숨긴다. */
 const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
-  "/statistics", "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
+  "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
   "/statistics/route-holds", "/statistics/route-completions",
   "/notice", "/events", "/board", "/feed", "/gallery", "/member", "/reservation",
 ];
@@ -37,6 +37,8 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/exercise\/.+\/edit$/, title: "기록 수정", up: "/exercise" },
   { match: /^\/exercise\/outdoor\//, title: "기록 상세", up: "/exercise/outdoor" },
   { match: /^\/exercise\//, title: "기록 상세", up: "/exercise" },
+  { match: /^\/statistics\/members\//, title: "회원", up: "/statistics/ranking" },
+  { match: /^\/statistics\/kings$/, title: "이달의 기록왕", up: "/statistics/ranking" },
   { match: /^\/statistics/, title: "랭킹" },
   { match: /^\/(notice|events|board|feed|gallery)$/, title: "커뮤니티" },
   { match: /^\/notice\//, title: "공지", up: "/notice" },
@@ -51,6 +53,9 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
   { match: /^\/attendance$/, title: "출석", up: "/" },
 ];
+
+/** 휴대폰 상단을 배경 그림 위에 직접 그리는 화면 */
+const OWN_HEADER = ["/", "/statistics/ranking", "/statistics/outdoor-ranking"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -116,8 +121,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
       )}
 
-      {/* 휴대폰 상단 (홈은 배경 그림 위에 직접 그린다) */}
-      {!isHome && (
+      {/* 휴대폰 상단 */}
+      {!OWN_HEADER.includes(pathname) && (
         <header className="sticky top-0 z-50 bg-[var(--background)] pt-[var(--safe-area-top)] md:hidden">
           <div className="flex h-16 items-center justify-between px-5">
             {up ? (

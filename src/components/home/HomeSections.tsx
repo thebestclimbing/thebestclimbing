@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Climber, ClimberFace } from "@/components/gamification/Climber";
 import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import { ProgressBar } from "@/components/gamification/Scene";
+import { MemberMark } from "@/components/gamification/MemberMark";
 import { StampBadge } from "@/components/gamification/StampBadge";
 import { useMemberBadge } from "@/components/gamification/member-badges";
 import { card } from "@/components/ui/kit";
@@ -128,7 +129,7 @@ export type King = { label: string; unit: string; leader: { id: string; name: st
 export function KingsCard({ month, kings, loading }: { month: string; kings: King[]; loading: boolean }) {
   return (
     <section className={`${card} px-[18px] pb-3 pt-5 md:px-[22px] md:pt-6`}>
-      <h2 className="mb-2 text-[18px] font-semibold text-[var(--chalk)]">{month}의 기록왕</h2>
+      <h2 className="mb-2 text-[18px] font-semibold text-[var(--chalk)]"><Link href="/statistics/kings" className="hover:underline">{month}의 기록왕</Link></h2>
       <ul className="divide-y divide-[var(--border)]">
         {kings.map((k) => (
           <li key={k.label} className={`h-[68px] items-center gap-3 ${k.leader ? "flex" : "flex md:hidden"}`}>
@@ -172,15 +173,9 @@ function RankRowItem({ row }: { row: RankRow }) {
   return (
     <li className="flex h-[67px] items-center gap-3">
       <span className="w-5 shrink-0 font-display text-[21px] text-[var(--chalk-muted)]">{row.rank}</span>
-      {badge?.title ? (
-        <ChallengeBadge badgeKey={badge.badgeKey} title={badge.title} className="w-[42px]" />
-      ) : badge?.climberType ? (
-        <ClimberFace type={badge.climberType} className="h-[42px] w-[42px]" />
-      ) : (
-        <span aria-hidden className="h-[42px] w-[42px] shrink-0 rounded-full bg-[var(--primary-muted)]" />
-      )}
+      <MemberMark badge={badge} name={row.name} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">{row.name}</span>
+        <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">{row.id ? <Link href={`/statistics/members/${row.id}`} className="hover:underline">{row.name}</Link> : row.name}</span>
         {badge?.title && <span className="block truncate text-[12px] text-[var(--chalk-muted)]">{badge.title}</span>}
       </span>
       <span className="shrink-0 text-[15px] font-semibold text-[var(--chalk)]">{row.point}점</span>

@@ -75,13 +75,14 @@ function toLog(kind: LogKind, row: Row): ClimbLog[] {
   }];
 }
 
-/** 회원의 전체 기록. 최근 운동일부터 */
-export async function loadClimbLogs(admin: Admin, kind: LogKind, profileId: string): Promise<ClimbLog[]> {
+/** 회원의 기록. 최근 운동일부터. seasonId를 넘기면 그 시즌 기록만 */
+export async function loadClimbLogs(admin: Admin, kind: LogKind, profileId: string, seasonId?: string): Promise<ClimbLog[]> {
   const { table, columns } = SOURCE[kind];
-  const rows = await fetchAll<Row>((a, b) =>
-    admin.from(table).select(columns).eq("profile_id", profileId)
-      .order("logged_at", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)
-  );
+  const rows = await fetchAll<Row>((a, b) => {
+    const query = admin.from(table).select(columns).eq("profile_id", profileId);
+    return (seasonId ? query.eq("season_id", seasonId) : query)
+      .order("logged_at", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b);
+  });
   return rows.flatMap((r) => toLog(kind, r));
 }
 
