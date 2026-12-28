@@ -34,7 +34,7 @@ export function ClimberPicker({ initial = null, onDone, onCancel }: {
       label="클라이머 고르기"
       footer={
         <>
-          {error && <p className="text-center text-sm text-red-600">{error}</p>}
+          {error && <p className="text-center text-sm text-[#d63b40] md:basis-full">{error}</p>}
           <button type="button" className={sceneButton()} onClick={save} disabled={!picked || saving}>
             {saving ? "저장 중..." : initial ? "이 클라이머로 바꾸기" : "이 클라이머로 시작하기"}
           </button>
@@ -43,8 +43,8 @@ export function ClimberPicker({ initial = null, onDone, onCancel }: {
       }
     >
       <h2 className="text-2xl font-display text-[var(--chalk)]">나의 클라이머를 골라요</h2>
-      <p className="mt-2 text-sm text-[var(--chalk-muted)]">완등 모션과 랭킹에 이 모습으로 나와요</p>
-      <div className="mt-6 grid w-full max-w-sm grid-cols-2 gap-3" role="radiogroup" aria-label="클라이머">
+      <p className="mt-2 text-sm text-[var(--chalk-muted)] md:hidden">완등 모션과 랭킹에 이 모습으로 나와요</p>
+      <div className="mt-6 grid w-full max-w-sm grid-cols-2 gap-3 md:mt-5 md:max-w-none md:rounded-[24px] md:bg-white md:p-[22px] md:shadow-[0_6px_20px_rgba(23,60,38,.07)]" role="radiogroup" aria-label="클라이머">
         {(["female", "male"] as const).map((type) => {
           const on = picked === type;
           return (
@@ -55,9 +55,9 @@ export function ClimberPicker({ initial = null, onDone, onCancel }: {
               aria-checked={on}
               aria-label={CLIMBER_LABELS[type].name}
               onClick={() => setPicked(type)}
-              className={`flex flex-col items-center gap-3 rounded-3xl border-[3px] bg-white px-2 py-5 shadow-sm transition ${on ? "border-[var(--primary)]" : "border-transparent"}`}
+              className={`flex flex-col items-center gap-3 rounded-3xl border-[3px] bg-white px-2 py-5 shadow-sm transition md:bg-[var(--primary-muted)] md:pb-4 md:shadow-none ${on ? "border-[var(--primary)]" : "border-transparent"}`}
             >
-              <Climber type={type} pose="cheer" className="h-44 w-auto" />
+              <Climber type={type} pose="cheer" className="h-44 w-auto md:h-[268px]" />
               <span className={`rounded-full px-4 py-1.5 text-sm font-semibold ${on ? "bg-[var(--primary)] text-white" : "bg-[var(--surface-muted)] text-[var(--chalk-muted)]"}`}>
                 {CLIMBER_LABELS[type].color}
               </span>
@@ -65,7 +65,7 @@ export function ClimberPicker({ initial = null, onDone, onCancel }: {
           );
         })}
       </div>
-      <p className="mt-6 text-xs text-[var(--chalk-muted)]">마이에서 언제든 바꿀 수 있어요</p>
+      <p className="mt-6 text-xs md:hidden text-[var(--chalk-muted)]">마이에서 언제든 바꿀 수 있어요</p>
     </Scene>
   );
 }

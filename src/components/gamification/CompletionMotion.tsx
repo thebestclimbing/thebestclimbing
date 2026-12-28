@@ -25,7 +25,7 @@ export function CompletionMotion({ motionKey, routeName, climberType, className 
   const still = useReducedMotion();
   const image = climberType ? routeMotion(motionKey, routeName).images?.[climberType] : undefined;
   return (
-    <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#a9dfc0] to-[#5cb887] ${className}`}>
+    <div className={`relative overflow-hidden bg-gradient-to-b from-[#a9dfc0] to-[#5cb887] ${className}`}>
       {image ? (
         <motion.div
           className="absolute inset-0"

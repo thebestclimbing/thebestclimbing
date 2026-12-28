@@ -111,3 +111,6 @@ export function routeMotion(motionKey: string | null | undefined, routeName: str
   if (motionKey && MOTIONS[motionKey]) return MOTIONS[motionKey];
   return Object.values(MOTIONS).find((m) => m.routeName === routeName.trim()) ?? MOTIONS.default;
 }
+
+/** "아깝다!" 화면 그림. 없으면 암벽 배경 위에 캐릭터가 나온다. */
+export const MISSED_IMAGES: Partial<Record<ClimberType, string>> = { female: "/gamification/motion/missed-female.webp" };

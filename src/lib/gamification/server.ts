@@ -359,7 +359,7 @@ export async function getHomeSummary(admin: Admin, profileId: string): Promise<H
     total: routes.length,
     stamps: [...recent, ...todo.slice(0, HOME_STAMPS - recent.length).map((r) => toStamp(r, 0, false))],
     challenges,
-    suggestion: pick ? { id: pick.id, name: pick.name, grade: gradeOf(pick) } : null,
+    suggestion: pick ? { id: pick.id, name: pick.name, grade: gradeOf(pick), point: pointByRoute.get(pick.id) ?? null } : null,
     rank,
     firstRoutes: logs.length > 0 || todo.length === 0 ? null
       : todo.slice(0, 3).map((r) => ({ id: r.id, name: r.name, grade: gradeOf(r), stampKey: r.stamp_key, holds: r.hold_count })),

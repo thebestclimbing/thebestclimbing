@@ -1,139 +1,120 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CompletionMotion } from "@/components/gamification/CompletionMotion";
+import { StampBadge } from "@/components/gamification/StampBadge";
+import { button, card, field, fieldLabel, Select } from "@/components/ui/kit";
+import { MOTIONS, routeMotion, STAMP_NAMES, stampArt } from "@/lib/gamification/art";
 import { createClient } from "@/lib/supabase/client";
-import RouteArtFields from "./RouteArtFields";
-import { SubmitButton } from "@/components/SubmitButton";
-import {
-  WALL_TYPE_LABELS,
-  GRADE_VALUES,
-  GRADE_DETAILS,
-} from "@/types/database";
-import type { WallType } from "@/types/database";
+import { GRADE_DETAILS, GRADE_VALUES, WALL_TYPE_LABELS } from "@/types/database";
+import { AdminFrame } from "../AdminFrame";
 
-const WALL_TYPES: WallType[] = [
-  "vertical",
-  "slight_overhang",
-  "overhang",
-  "extreme_overhang",
-];
+export type RouteInitial = {
+  id: string;
+  wall_type: string;
+  grade_value: string;
+  grade_detail: string;
+  name: string;
+  hold_count: number;
+  rank_point: number | null;
+  motion_key: string | null;
+  stamp_key: string | null;
+};
 
-export default function RouteForm() {
+const GRADES = GRADE_VALUES.flatMap((value) => GRADE_DETAILS.map((detail) => ({ value, detail, label: `${value}${detail}` })));
+
+/** 코스 등록과 수정. 모션과 스탬프를 비워 두면 코스 이름이 같은 그림을 자동으로 쓴다. */
+export default function RouteForm({ route }: { route?: RouteInitial }) {
   const router = useRouter();
-  const [wallType, setWallType] = useState<WallType>("vertical");
-  const [gradeValue, setGradeValue] = useState<(typeof GRADE_VALUES)[number]>("10");
-  const [gradeDetail, setGradeDetail] = useState<(typeof GRADE_DETAILS)[number]>("a");
-  const [name, setName] = useState("");
-  const [holdCount, setHoldCount] = useState(10);
-  const [rankPoint, setRankPoint] = useState<number | "">("");
-  const [motionKey, setMotionKey] = useState("");
-  const [stampKey, setStampKey] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [name, setName] = useState(route?.name ?? "");
+  const [wall, setWall] = useState(route?.wall_type ?? "vertical");
+  const [grade, setGrade] = useState(route ? `${route.grade_value}${route.grade_detail}` : "10a");
+  const [holds, setHolds] = useState(route ? String(route.hold_count) : "");
+  const [point, setPoint] = useState(route?.rank_point != null ? String(route.rank_point) : "");
+  const [motionKey, setMotionKey] = useState(route?.motion_key ?? "");
+  const [stampKey, setStampKey] = useState(route?.stamp_key ?? "");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent) {
+  const title = route ? "코스 수정" : "코스 등록";
+  const motion = routeMotion(motionKey, name);
+  const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, "").slice(0, 4));
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("루트명을 입력해 주세요.");
-      return;
+    if (busy) return;
+    const picked = GRADES.find((g) => g.label === grade);
+    const problem = !name.trim() ? "코스 이름을 입력해 주세요." : !picked ? "난이도를 골라 주세요." : Number(holds) < 1 ? "홀드 수를 입력해 주세요." : "";
+    setError(problem);
+    if (problem || !picked) return;
+    setBusy(true);
+    const values = {
+      name: name.trim(), wall_type: wall, grade_value: picked.value, grade_detail: picked.detail, hold_count: Number(holds),
+      rank_point: point === "" ? null : Number(point), motion_key: motionKey || null, stamp_key: stampKey || null,
+    };
+    const table = createClient().from("routes");
+    // RLS로 막히면 오류 없이 0건이 되므로 저장된 행을 돌려받아 확인한다
+    const { data, error: failed } = await (route ? table.update(values).eq("id", route.id) : table.insert(values)).select("id");
+    if (failed || !data?.length) {
+      console.error("[routes]", failed);
+      setBusy(false);
+      return setError("저장하지 못했어요. 다시 해주세요.");
     }
-    setError("");
-    setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase.from("routes").insert({
-      wall_type: wallType,
-      grade_value: gradeValue,
-      grade_detail: gradeDetail,
-      name: name.trim(),
-      hold_count: holdCount,
-      rank_point: rankPoint === "" ? null : rankPoint,
-      motion_key: motionKey || null,
-      stamp_key: stampKey || null,
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
+    router.push("/admin/routes");
     router.refresh();
-    setName("");
-    setHoldCount(10);
-    setRankPoint("");
   }
 
+  const preview = (
+    <aside aria-label="미리보기" className="grid gap-4">
+      <CompletionMotion key={motion.label} motionKey={motionKey} routeName={name} climberType="male" className="h-[320px] rounded-[20px] xl:h-[420px]" />
+      <div className={`${card} flex items-center gap-4 px-[18px] py-4`}>
+        <StampBadge name={name || "?"} grade={grade} stampKey={stampKey || null} count={1} className="w-[72px]" />
+        <p className="text-[14px] text-[var(--chalk-muted)]">완등하면 받는 스탬프</p>
+      </div>
+    </aside>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="card rounded-2xl p-6">
-      <h2 className="mb-4 text-lg font-semibold text-[var(--chalk)]">루트 추가</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">암벽구분</label>
-          <select value={wallType} onChange={(e) => setWallType(e.target.value as WallType)} className="input-base">
-            {WALL_TYPES.map((w) => (
-              <option key={w} value={w}>
-                {WALL_TYPE_LABELS[w]}
-              </option>
-            ))}
-          </select>
+    <AdminFrame current="routes" side={preview}>
+      <h1 className="mb-4 font-display text-[28px] leading-9 text-[var(--chalk)]">{title}</h1>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4 md:gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block min-w-0"><span className={fieldLabel}>코스 이름</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={field} /></label>
+          <label className="block min-w-0"><span className={fieldLabel}>벽</span>
+            <Select value={wall} onChange={(e) => setWall(e.target.value)}>{Object.entries(WALL_TYPE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select>
+          </label>
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">난이도(숫자)</label>
-          <select value={gradeValue} onChange={(e) => setGradeValue(e.target.value as (typeof GRADE_VALUES)[number])} className="input-base">
-            {GRADE_VALUES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-3 gap-2.5">
+          <label className="block min-w-0"><span className={fieldLabel}>난이도</span>
+            <Select value={grade} onChange={(e) => setGrade(e.target.value)}>{GRADES.map((g) => <option key={g.label}>{g.label}</option>)}</Select>
+          </label>
+          <label className="block min-w-0"><span className={fieldLabel}>홀드 수</span><input inputMode="numeric" value={holds} onChange={digits(setHolds)} className={field} /></label>
+          <label className="block min-w-0"><span className={fieldLabel}>점수</span><input inputMode="numeric" value={point} onChange={digits(setPoint)} placeholder="선택" className={field} /></label>
         </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">난이도(상세)</label>
-          <select value={gradeDetail} onChange={(e) => setGradeDetail(e.target.value as (typeof GRADE_DETAILS)[number])} className="input-base">
-            {GRADE_DETAILS.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">루트명 *</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="input-base" />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">홀드수</label>
-          <input type="number" min={1} value={holdCount} onChange={(e) => setHoldCount(Number(e.target.value))} className="input-base" />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">랭크포인트</label>
-          <input
-            type="number"
-            value={rankPoint === "" ? "" : rankPoint}
-            onChange={(e) => {
-              const v = e.target.value;
-              setRankPoint(v === "" ? "" : (Number.isNaN(Number(v)) ? rankPoint : Number(v)));
-            }}
-            placeholder="선택"
-            className="input-base"
-          />
-        </div>
-        <RouteArtFields
-          name={name}
-          grade={`${gradeValue}${gradeDetail}`}
-          motionKey={motionKey}
-          stampKey={stampKey}
-          onMotion={setMotionKey}
-          onStamp={setStampKey}
-        />
-      </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <div className="mt-4">
-        <SubmitButton
-          loading={loading}
-          loadingLabel="추가 중..."
-          className="btn-primary disabled:pointer-events-none"
-        >
-          추가
-        </SubmitButton>
-      </div>
-    </form>
+        <section className={`${card} p-[18px] md:p-[22px]`}>
+          <h2 className="mb-3 text-[18px] font-semibold text-[var(--chalk)]">코스와 모션 연결</h2>
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="block min-w-0"><span className={fieldLabel}>완등 모션</span>
+              <Select value={motionKey} onChange={(e) => setMotionKey(e.target.value)}>
+                <option value="">자동 ({routeMotion("", name).label})</option>
+                {Object.entries(MOTIONS).map(([key, m]) => <option key={key} value={key}>{m.label}</option>)}
+              </Select>
+            </label>
+            <label className="block min-w-0"><span className={fieldLabel}>스탬프 그림</span>
+              <Select value={stampKey} onChange={(e) => setStampKey(e.target.value)}>
+                <option value="">자동 ({stampArt("", name) ? "이름이 같은 그림" : "글자"})</option>
+                {Object.entries(STAMP_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </Select>
+            </label>
+          </div>
+          <p className="mt-3.5 text-[13px] text-[var(--chalk-muted)]">전용 모션이 없으면 「기본 모션」이 선택됩니다.</p>
+        </section>
+        {error && <p role="alert" className="text-[13px] text-[#d63b40]">{error}</p>}
+        <button type="submit" disabled={busy} className={button.primary}>{busy ? "저장 중..." : "저장하기"}</button>
+        <Link href="/admin/routes" className={button.ghost}>목록으로</Link>
+      </form>
+    </AdminFrame>
   );
 }

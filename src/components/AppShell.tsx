@@ -54,6 +54,7 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/member\/register$/, title: "회원가입", up: "/login" },
   { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
   { match: /^\/reservation\/guide$/, title: "이용 안내", up: "/reservation" },
+  { match: /^\/admin\/routes\/.+/, title: "코스", up: "/admin/routes" },
   { match: /^\/attendance$/, title: "출석", up: "/" },
 ];
 

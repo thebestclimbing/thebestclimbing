@@ -91,7 +91,7 @@ export type HomeSummary = {
   /** 최근 완등한 코스 먼저, 남는 자리는 다음에 도전할 코스 (최대 6개) */
   stamps: HomeStamp[];
   challenges: ChallengeState[];
-  suggestion: { id: string; name: string; grade: string } | null;
+  suggestion: { id: string; name: string; grade: string; point: number | null } | null;
   /** 진행 중인 시즌이 없으면 null */
   rank: HomeRank | null;
   /** 아직 기록이 없는 회원에게 권할 쉬운 코스. 기록이 있으면 null */

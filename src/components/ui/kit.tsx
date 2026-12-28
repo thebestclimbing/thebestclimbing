@@ -1,10 +1,20 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 리뉴얼 시안의 공통 모양 */
 export const card = "rounded-[24px] bg-white shadow-[0_6px_20px_rgba(23,60,38,.07)]";
 export const field = "h-[52px] w-full rounded-2xl border border-[#d9e0dc] bg-white px-4 text-[15px] text-[var(--chalk)] outline-none placeholder:text-[#8b9891] focus:border-[var(--primary)]";
 export const fieldLabel = "mb-2 block text-[14px] font-semibold text-[var(--chalk)]";
+
+export function Select({ className = "", ...props }: ComponentProps<"select">) {
+  return (
+    <span className="relative block">
+      <select {...props} className={`${field} cursor-pointer appearance-none truncate pr-10 disabled:cursor-default disabled:opacity-60 ${className}`} />
+      <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#4b5a52]" aria-hidden />
+    </span>
+  );
+}
 
 const BUTTON = "flex h-[54px] w-full items-center justify-center rounded-2xl text-[15px] font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50";
 export const button = {
