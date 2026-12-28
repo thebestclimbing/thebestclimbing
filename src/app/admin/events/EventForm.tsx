@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { area, button, card, ErrorText, field, fieldLabel, Select, Tag } from '@/components/ui/kit'
+import { getTodayISOKST } from '@/lib/date'
 import { WALL_TYPE_LABELS } from '@/types/database'
 
 type Route = { id: string; name: string; wall_type: string; grade_value: string; grade_detail: string }
@@ -30,7 +31,7 @@ export function EventForm({ routes, event, busyRouteIds = [] }: { routes: Route[
   const [prizeDescription, setPrizeDescription] = useState(event?.prize_description ?? '')
   const [missionType, setMissionType] = useState<'route_completion' | 'hold_count'>(event?.mission_type ?? 'route_completion')
   const [requiredCount, setRequiredCount] = useState(event?.required_count ?? 1)
-  const [startDate, setStartDate] = useState(event?.start_date ?? new Date().toISOString().slice(0, 10))
+  const [startDate, setStartDate] = useState(event?.start_date ?? getTodayISOKST())
   const [endDate, setEndDate] = useState(event?.end_date ?? '')
   const [status, setStatus] = useState<'draft' | 'active' | 'ended'>(event?.status ?? 'draft')
   const [selectedRoutes, setSelectedRoutes] = useState<Map<string, number>>(

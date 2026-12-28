@@ -2,6 +2,7 @@ import { AdminFrame, AdminTitle } from "@/app/admin/AdminFrame";
 import { button, EmptyNote, ListCard, ListRow } from "@/components/ui/kit";
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from '@/lib/supabase/server'
 import { RewardButton } from './RewardButton'
@@ -33,35 +34,37 @@ export default async function AchievementsPage({
     const routeIds = (eventRoutes ?? []).map((r: { route_id: string }) => r.route_id)
 
     if (routeIds.length > 0) {
-      const { data: logs } = await supabase
+      const logs = await fetchAll<{ profile_id: string; route_id: string }>((a, b) => supabase
         .from('exercise_logs')
         .select('profile_id, route_id')
         .in('route_id', routeIds)
         .eq('is_completed', true)
         .gte('logged_at', event.start_date)
         .lte('logged_at', `${event.end_date}T23:59:59`)
+        .order('id')
+        .range(a, b))
 
       const setMap: Record<string, Set<string>> = {}
-      for (const log of logs ?? []) {
-        const l = log as { profile_id: string; route_id: string }
-        if (!setMap[l.profile_id]) setMap[l.profile_id] = new Set()
-        setMap[l.profile_id].add(l.route_id)
+      for (const log of logs) {
+        if (!setMap[log.profile_id]) setMap[log.profile_id] = new Set()
+        setMap[log.profile_id].add(log.route_id)
       }
       for (const [uid, set] of Object.entries(setMap)) {
         progressMap[uid] = set.size
       }
     }
   } else {
-    const { data: logs } = await supabase
+    const logs = await fetchAll<{ profile_id: string }>((a, b) => supabase
       .from('exercise_logs')
       .select('profile_id')
       .eq('is_completed', true)
       .gte('logged_at', event.start_date)
       .lte('logged_at', `${event.end_date}T23:59:59`)
+      .order('id')
+      .range(a, b))
 
-    for (const log of logs ?? []) {
-      const l = log as { profile_id: string }
-      progressMap[l.profile_id] = (progressMap[l.profile_id] || 0) + 1
+    for (const log of logs) {
+      progressMap[log.profile_id] = (progressMap[log.profile_id] || 0) + 1
     }
   }
 

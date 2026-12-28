@@ -7,7 +7,7 @@ import { InfoRows } from "@/components/InfoRows";
 import { Dialog } from "@/components/ui/Dialog";
 import { button, ErrorText, field, fieldLabel, pill, smallButton } from "@/components/ui/kit";
 import { deleteMember } from "./actions";
-import { formatDateKST, formatDateTimeKST } from "@/lib/date";
+import { formatDateKST, formatDateTimeKST, getTodayISOKST } from "@/lib/date";
 
 type ProfileRow = {
   id: string;
@@ -23,10 +23,6 @@ type ProfileRow = {
   created_at: string;
 };
 
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function addMonths(isoDate: string | null, months: number): string {
   const d = isoDate ? new Date(isoDate + "T12:00:00") : new Date();
   d.setMonth(d.getMonth() + months);
@@ -41,17 +37,12 @@ function addDays(isoDate: string | null, days: number): string {
 
 /** 회원권이 이미 만료되었는지 (종료일 없거나 오늘 > 종료일) */
 function isMembershipExpired(membershipEnd: string | null): boolean {
-  if (!membershipEnd) return true;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const end = new Date(membershipEnd + "T12:00:00");
-  end.setHours(0, 0, 0, 0);
-  return today > end;
+  return !membershipEnd || getTodayISOKST() > membershipEnd;
 }
 
 /** 연장 모달용 종료일 계산: 미만료면 기존 종료일+연장개월, 만료됐으면 오늘+연장개월 */
 function getExtendedEndDate(membershipEnd: string | null, extendMonths: number): string {
-  const today = todayISO();
+  const today = getTodayISOKST();
   if (isMembershipExpired(membershipEnd)) return addMonths(today, extendMonths);
   return addMonths(membershipEnd, extendMonths);
 }
@@ -69,12 +60,7 @@ function ymdToIso(ymd: number): string {
 
 /** 어제 날짜 YYYYMMDD (정지 당일을 1일로 보이게 하기 위함) */
 function yesterdayYmd(): number {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const y = d.getFullYear();
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  return y * 10000 + m * 100 + day;
+  return Number(addDays(getTodayISOKST(), -1).replaceAll("-", ""));
 }
 
 export function MemberActions({
@@ -100,7 +86,7 @@ export function MemberActions({
   useEffect(() => {
     if (extendModalOpen) {
       setExtendMonths(1);
-      setModalStart(todayISO());
+      setModalStart(getTodayISOKST());
       setModalEnd(getExtendedEndDate(profile.membership_end, 1));
     }
   }, [extendModalOpen, profile.membership_end]);
@@ -159,7 +145,7 @@ export function MemberActions({
 
   function applyExtendMonths(months: 1 | 3) {
     setExtendMonths(months);
-    setModalStart(todayISO());
+    setModalStart(getTodayISOKST());
     setModalEnd(getExtendedEndDate(profile.membership_end, months));
   }
 
@@ -184,8 +170,8 @@ export function MemberActions({
       const pausedAtIso =
         profile.membership_paused_at != null
           ? ymdToIso(profile.membership_paused_at)
-          : todayISO();
-      const days = daysBetween(pausedAtIso, todayISO());
+          : getTodayISOKST();
+      const days = daysBetween(pausedAtIso, getTodayISOKST());
       const newEnd = addDays(profile.membership_end, days);
       const { error: err } = await supabase
         .from("profiles")
