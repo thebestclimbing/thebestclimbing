@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { AdminMenu } from "@/components/AdminMenu";
 import { Climber, ClimberFace } from "@/components/gamification/Climber";
 import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import type { HomeSummary } from "@/lib/gamification/types";
@@ -34,9 +35,12 @@ export function HomeHero({ me }: { me: HomeMe }) {
           {guest ? (
             <Link href="/login" className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[var(--primary)]">로그인</Link>
           ) : (
-            <Link href="/member" aria-label="마이" className="rounded-full border-[3px] border-white">
-              <ClimberFace type={summary?.climberType ?? "female"} className="block h-9 w-9" />
-            </Link>
+            <div className="flex items-center gap-3">
+              <AdminMenu align="right" className="rounded-full bg-white py-2 pl-4 pr-3 text-[13px] font-semibold text-[var(--primary)]" />
+              <Link href="/member" aria-label="마이" className="rounded-full border-[3px] border-white">
+                <ClimberFace type={summary?.climberType ?? "female"} className="block h-9 w-9" />
+              </Link>
+            </div>
           )}
         </div>
 

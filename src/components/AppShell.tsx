@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 import { Award, House, MessageSquare, Plus, Trophy, UserRound } from "lucide-react";
+import { AdminMenu, IsAdminContext } from "@/components/AdminMenu";
 import { MemberAvatar } from "@/components/gamification/MemberBadge";
 import { newLogHref } from "@/lib/new-log-href";
 import { createClient } from "@/lib/supabase/client";
@@ -30,7 +31,7 @@ const TAB_PAGES = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<{ id: string; name: string | null } | null>(null);
+  const [user, setUser] = useState<{ id: string; name: string | null; isAdmin: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -40,8 +41,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (alive) setUser(null);
         return;
       }
-      const { data } = await supabase.from("profiles").select("name").eq("id", u.id).single();
-      if (alive) setUser({ id: u.id, name: data?.name ?? null });
+      const { data } = await supabase.from("profiles").select("name, role").eq("id", u.id).single();
+      if (alive) setUser({ id: u.id, name: data?.name ?? null, isAdmin: data?.role === "admin" });
     });
     return () => { alive = false; };
   }, [pathname]);
@@ -65,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <>
+    <IsAdminContext value={user?.isAdmin ?? false}>
       {/* PC 상단 메뉴 (출석 태블릿 화면에서는 숨김) */}
       {pathname !== "/attendance" && (
         <header className="sticky top-0 z-50 hidden bg-white shadow-[0_1px_0_var(--border)] md:block">
@@ -81,11 +82,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
+              <AdminMenu className={`text-[15px] hover:text-[var(--primary)] ${under(pathname, "/admin") ? "font-semibold text-[var(--primary)]" : "font-medium text-[#4b5a52]"}`} />
             </nav>
             <div className="ml-auto flex items-center gap-6 lg:gap-11">
               <Link href={newLogHref()} onClick={openNewLog} className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary)] px-[22px] text-[15px] font-semibold text-white hover:bg-[var(--primary-hover)]">기록하기</Link>
               {user ? (
-                <Link href="/member" className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]">{avatar}{user.name}</Link>
+                <Link href="/member" aria-label={`내 정보 ${user.name ?? ""}`} className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]">{avatar}<span className={user.isAdmin ? "hidden lg:inline" : ""}>{user.name}</span></Link>
               ) : (
                 <Link href="/login" className="whitespace-nowrap text-[15px] font-semibold text-[var(--chalk)]">로그인</Link>
               )}
@@ -100,7 +102,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex h-16 items-center justify-between px-5">
             <Link href="/" className="font-display text-[20px] text-[var(--chalk)]">BestClimb</Link>
             {user ? (
-              <Link href="/member" aria-label="마이">{avatar}</Link>
+              <div className="flex items-center gap-3">
+                <AdminMenu align="right" className="rounded-full bg-[var(--primary-muted)] py-2 pl-4 pr-3 text-[13px] font-semibold text-[var(--primary)]" />
+                <Link href="/member" aria-label="마이">{avatar}</Link>
+              </div>
             ) : (
               <Link href="/login" className="rounded-full bg-[var(--primary-muted)] px-4 py-2 text-[13px] font-semibold text-[var(--primary)]">로그인</Link>
             )}
@@ -123,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
       )}
-    </>
+    </IsAdminContext>
   );
 }
 
