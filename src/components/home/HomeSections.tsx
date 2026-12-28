@@ -5,9 +5,10 @@ import { Climber, ClimberFace } from "@/components/gamification/Climber";
 import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { MemberMark } from "@/components/gamification/MemberMark";
-import { StampBadge } from "@/components/gamification/StampBadge";
+import { StampBadge, StampIcon } from "@/components/gamification/StampBadge";
 import { useMemberBadge } from "@/components/gamification/member-badges";
-import { card } from "@/components/ui/kit";
+import { button, card } from "@/components/ui/kit";
+import { newLogHref } from "@/lib/new-log-href";
 import type { ChallengeState, HomeRank, HomeSummary } from "@/lib/gamification/types";
 
 export function SectionTitle({ children, href }: { children: ReactNode; href?: string }) {
@@ -16,6 +17,31 @@ export function SectionTitle({ children, href }: { children: ReactNode; href?: s
       <h2 className="text-[18px] font-semibold text-[var(--chalk)]">{children}</h2>
       {href && <Link href={href} className="text-[13px] font-medium text-[var(--primary)] hover:underline">전체 보기</Link>}
     </div>
+  );
+}
+
+/** 아직 기록이 없는 회원의 홈 */
+export function FirstRoutes({ routes }: { routes: NonNullable<HomeSummary["firstRoutes"]> }) {
+  return (
+    <section className="flex flex-col gap-[26px]">
+      <div className={`${card} px-[18px] pb-4 pt-[18px]`}>
+        <h2 className="mb-2 text-[18px] font-semibold text-[var(--chalk)]">처음이라면 이 코스</h2>
+        <ul className="divide-y divide-[#e3e9e5]">
+          {routes.map((r) => (
+            <li key={r.id}>
+              <Link href={newLogHref({ route: r.id })} className="flex items-center gap-3 py-3">
+                <StampIcon name={r.name} stampKey={r.stampKey} />
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">{r.name}</span>
+                  <span className="block text-[13px] text-[var(--chalk-muted)]">{r.grade} · {r.holds}홀드</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Link href={newLogHref()} className={button.primary}>첫 기록 남기기</Link>
+    </section>
   );
 }
 

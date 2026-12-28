@@ -16,6 +16,7 @@ export type HomeMe = { status: "loading" | "guest" | "error" } | { status: "memb
 function greeting(me: HomeMe): [string, string, string] {
   if (me.status === "loading") return ["", "", ""];
   if (me.status !== "member") return ["반가워요!", "오늘도 같이", "올라볼까요?"];
+  if (me.summary.firstRoutes) return ["첫 완등에", "도전해", "볼까요?"];
   const { name, suggestion } = me.summary;
   return suggestion ? [`${name}님,`, `오늘은 ${suggestion.name}에`, "붙어볼까요?"] : [`${name}님,`, "모든 코스를", "완등했어요!"];
 }
@@ -24,6 +25,7 @@ function greeting(me: HomeMe): [string, string, string] {
 export function HomeHero({ me }: { me: HomeMe }) {
   const summary = me.status === "member" ? me.summary : null;
   const [first, second, third] = greeting(me);
+  const started = summary != null && !summary.firstRoutes;
   const guest = me.status === "guest";
 
   return (
@@ -48,9 +50,9 @@ export function HomeHero({ me }: { me: HomeMe }) {
           <span className="md:hidden">{first}<br />{second}<br />{third}</span>
           <span className="hidden md:inline">{first} {second.split(" ")[0]}<br />{second.split(" ").slice(1).join(" ")} {third}</span>
         </h1>
-        {summary?.rank && <p className="mt-6 hidden text-[18px] font-medium text-[#4d6b58] md:block">{summary.rank.hint}</p>}
+        {started && summary.rank && <p className="mt-6 hidden text-[18px] font-medium text-[#4d6b58] md:block">{summary.rank.hint}</p>}
 
-        {summary && (
+        {started && (
           <Link
             href="/member/title"
             className="absolute bottom-[53px] left-[14px] z-10 flex items-center md:static md:mt-4 md:w-fit"
@@ -71,7 +73,7 @@ export function HomeHero({ me }: { me: HomeMe }) {
         )}
 
         {me.status !== "loading" && (
-          <div className={`mt-4 hidden gap-3 md:flex ${summary ? "" : "md:mt-10"}`}>
+          <div className={`mt-4 hidden gap-3 md:flex ${started ? "" : "md:mt-10"}`}>
             <Link href={summary ? "/attendance?me=1" : "/attendance"} className={`${BUTTON} w-[150px] bg-white text-[var(--primary)]`}>출석하기</Link>
             {guest ? (
               <Link href="/login" className={`${primaryButton} w-[150px]`}>로그인</Link>

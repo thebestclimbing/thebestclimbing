@@ -25,7 +25,7 @@ const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
   "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
   "/statistics/route-holds", "/statistics/route-completions",
-  "/notice", "/board", "/gallery", "/member",
+  "/notice", "/board", "/gallery",
 ];
 
 /** 휴대폰 상단 제목. 탭 화면은 큰 제목, 하위 화면(up이 있는 것)은 뒤로가기와 제목을 보여준다. */
@@ -48,6 +48,8 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/feed\//, title: "사진", up: "/board" },
   { match: /^\/gallery\//, title: "사진", up: "/gallery" },
   { match: /^\/member$/, title: "마이", up: "/" },
+  { match: /^\/member\/info$/, title: "내 정보", up: "/member" },
+  { match: /^\/member\/vehicle$/, title: "내 차량 정보", up: "/member" },
   { match: /^\/member\/title$/, title: "칭호 바꾸기", up: "/member" },
   { match: /^\/member\/register$/, title: "회원가입", up: "/login" },
   { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
@@ -56,12 +58,14 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
 ];
 
 /** 휴대폰 공통 상단이 없는 화면 (배경 그림 위에 직접 그리거나, 시안에 상단이 없음) */
-const OWN_HEADER = ["/", "/statistics/ranking", "/statistics/outdoor-ranking", "/reservation/done"];
+const OWN_HEADER = ["/", "/statistics/ranking", "/statistics/outdoor-ranking", "/reservation/done", "/login"];
+const RESERVATION = { href: "/reservation", label: "예약", icon: House, match: ["/reservation"] };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<{ id: string; name: string | null; isAdmin: boolean } | null>(null);
+  // undefined: 아직 확인 전, null: 비회원
+  const [user, setUser] = useState<{ id: string; name: string | null; isAdmin: boolean } | null | undefined>(undefined);
 
   useEffect(() => {
     let alive = true;
@@ -98,8 +102,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-50 hidden bg-white shadow-[0_1px_0_var(--border)] md:block">
           <div className="mx-auto flex h-[84px] max-w-[1160px] items-center px-5">
             <Link href="/" className="font-display text-[27px] text-[var(--chalk)]">BestClimb</Link>
-            <nav aria-label="주 메뉴" className="ml-11 flex items-center gap-6 lg:gap-8">
-              {[...MENU, { href: "/reservation", label: "예약", icon: House, match: ["/reservation"] }].map((item) => {
+            <nav aria-label="주 메뉴" className={`ml-11 flex items-center gap-6 lg:gap-8 ${user === undefined ? "invisible" : ""}`}>
+              {(user === null ? [RESERVATION] : [...MENU, RESERVATION]).map((item) => {
                 const active = isActive(pathname, item);
                 return (
                   <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
@@ -111,12 +115,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <AdminMenu className={`text-[15px] hover:text-[var(--primary)] ${under(pathname, "/admin") ? "font-semibold text-[var(--primary)]" : "font-medium text-[#4b5a52]"}`} />
             </nav>
             <div className="ml-auto flex items-center gap-6 lg:gap-11">
-              <Link href={newLogHref()} className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary)] px-[22px] text-[15px] font-semibold text-white hover:bg-[var(--primary-hover)]">기록하기</Link>
               {user ? (
-                <Link href="/member" aria-label={`내 정보 ${user.name ?? ""}`} className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]">{avatar}<span className={user.isAdmin ? "hidden lg:inline" : ""}>{user.name}</span></Link>
-              ) : (
-                <Link href="/login" className="whitespace-nowrap text-[15px] font-semibold text-[var(--chalk)]">로그인</Link>
-              )}
+                <>
+                  <Link href={newLogHref()} className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary)] px-[22px] text-[15px] font-semibold text-white hover:bg-[var(--primary-hover)]">기록하기</Link>
+                  <Link href="/member" aria-label={`내 정보 ${user.name ?? ""}`} className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]">{avatar}<span className={user.isAdmin ? "hidden lg:inline" : ""}>{user.name}</span></Link>
+                </>
+              ) : user === null && pathname !== "/login" ? (
+                <Link href="/login" className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary-muted)] px-[22px] text-[15px] font-semibold text-[var(--primary)] hover:brightness-95">로그인</Link>
+              ) : null}
             </div>
           </div>
         </header>
@@ -137,9 +143,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <AdminMenu align="right" className="rounded-full bg-[var(--primary-muted)] py-2 pl-4 pr-3 text-[13px] font-semibold text-[var(--primary)]" />
                 <Link href="/member" aria-label="마이">{avatar}</Link>
               </div>
-            ) : (
+            ) : user === null ? (
               <Link href="/login" className="rounded-full bg-[var(--primary-muted)] px-4 py-2 text-[13px] font-semibold text-[var(--primary)]">로그인</Link>
-            )}
+            ) : null}
           </div>
         </header>
       )}

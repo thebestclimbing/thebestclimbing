@@ -94,4 +94,6 @@ export type HomeSummary = {
   suggestion: { id: string; name: string; grade: string } | null;
   /** 진행 중인 시즌이 없으면 null */
   rank: HomeRank | null;
+  /** 아직 기록이 없는 회원에게 권할 쉬운 코스. 기록이 있으면 null */
+  firstRoutes: { id: string; name: string; grade: string; stampKey: string | null; holds: number }[] | null;
 };

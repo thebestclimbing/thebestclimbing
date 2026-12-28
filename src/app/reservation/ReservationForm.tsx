@@ -4,11 +4,17 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ConsentNotice, ConsentRow } from "@/components/ConsentRow";
 import { bigCount, button, card, field, fieldLabel, Stepper } from "@/components/ui/kit";
 import { formatMonthDay } from "@/lib/date";
 import { DEPOSIT, MAX_GUESTS, phoneDigits, reservationAt, reservationTimes, won } from "@/lib/reservation";
 import { reserve } from "./actions";
-import { ConsentRow } from "./ConsentRow";
+
+const PRIVACY = [
+  ["수집 항목", "이름, 입금자명, 전화번호"],
+  ["이용 목적", "일일체험 예약 접수, 예약금 입금 확인, 예약 안내 연락"],
+  ["동의 거부", "동의하지 않을 수 있지만, 동의하지 않으면 예약을 접수할 수 없어요."],
+] as const;
 
 const WEEKDAY_TIMES = reservationTimes("2026-01-05");
 
@@ -63,7 +69,7 @@ export function ReservationForm({ today }: { today: string }) {
         <Link href="/reservation/guide" className="mt-2 block py-2 text-center text-[15px] font-semibold text-[var(--primary)]">이용 안내와 요금표 보기</Link>
       </section>
 
-      <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 lg:grid-cols-3">
         <label className="block min-w-0">
           <span className={fieldLabel}>예약일</span>
           <span className={`${field} relative flex items-center focus-within:border-[var(--primary)] ${date ? "" : "text-[#8b9891]!"}`}>
@@ -80,7 +86,7 @@ export function ReservationForm({ today }: { today: string }) {
             <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#4b5a52]" aria-hidden />
           </span>
         </label>
-        <div className="col-span-2 md:col-span-1"><Stepper label="인원수" value={guests} onChange={setGuests} min={1} max={MAX_GUESTS} /></div>
+        <div className="col-span-2 lg:col-span-1"><Stepper label="인원수" value={guests} onChange={setGuests} min={1} max={MAX_GUESTS} /></div>
       </div>
       {closed && <p role="status" className="-mt-2 text-[13px] text-[#d63b40]">일요일은 쉬어요. 다른 날을 골라 주세요.</p>}
 
@@ -93,7 +99,9 @@ export function ReservationForm({ today }: { today: string }) {
       <div className="flex h-[59px] items-center justify-between rounded-[24px] bg-white px-[18px] text-[14px] text-[var(--chalk)] shadow-[0_6px_20px_rgba(23,60,38,.07)] md:h-auto md:rounded-none md:px-0 md:shadow-none">
         <span>예약금 (1인 {won(DEPOSIT)})</span><span className={bigCount} aria-live="polite">{won(DEPOSIT * guests)}</span>
       </div>
-      <ConsentRow checked={agreed} onChange={setAgreed} />
+      <ConsentRow label="(필수) 예약을 위한 개인정보 수집과 이용" title="개인정보 수집과 이용" checked={agreed} onChange={setAgreed}>
+        <ConsentNotice rows={PRIVACY} />
+      </ConsentRow>
       {error && <p role="alert" className="text-[13px] text-[#d63b40]">{error}</p>}
       <button type="submit" disabled={pending} className={button.primary}>{pending ? "접수 중..." : "예약 접수"}</button>
     </form>
