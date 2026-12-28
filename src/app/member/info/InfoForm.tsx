@@ -27,8 +27,8 @@ export function InfoForm({ initial }: { initial: Info }) {
     start(async () => {
       const result = await updateMyInfo(info).catch(() => ({ ok: false as const, error: "연결이 불안정해요. 다시 해주세요." }));
       if (!result.ok) return setError(result.error);
+      // 이어서 refresh()를 부르면 이동이 취소될 수 있다. 옮겨 간 화면은 새로 불러온다.
       router.replace("/member");
-      router.refresh();
     });
   }
 

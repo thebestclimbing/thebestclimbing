@@ -1,8 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { area, button, card, ErrorText, field, fieldLabel, Select, Tag } from '@/components/ui/kit'
 import { WALL_TYPE_LABELS } from '@/types/database'
 
 type Route = { id: string; name: string; wall_type: string; grade_value: string; grade_detail: string }
@@ -103,186 +105,69 @@ export function EventForm({ routes, event, busyRouteIds = [] }: { routes: Route[
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card rounded-2xl p-6">
-      <div className="grid gap-4">
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">제목 *</label>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">설명 *</label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            rows={3}
-            className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">상품 설명 *</label>
-          <input
-            value={prizeDescription}
-            onChange={(e) => setPrizeDescription(e.target.value)}
-            required
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm text-[var(--chalk-muted)]">시작일 *</label>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-[var(--chalk-muted)]">종료일 *</label>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm text-[var(--chalk-muted)]">상태</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as 'draft' | 'active' | 'ended')}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          >
-            <option value="draft">임시저장</option>
-            <option value="active">진행중</option>
-            <option value="ended">종료</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm text-[var(--chalk-muted)]">미션 타입 *</label>
-          <div className="flex gap-6">
-            {(['route_completion', 'hold_count'] as const).map((type) => (
-              <label key={type} className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="radio"
-                  value={type}
-                  checked={missionType === type}
-                  onChange={() => setMissionType(type)}
-                />
-                <span className="text-sm text-[var(--chalk)]">
-                  {type === 'route_completion' ? '지정 루트 완등' : '홀드 수 달성'}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {missionType === 'route_completion' && (
-          <div>
-            <div className="mb-2 hidden items-center gap-3">
-              <label className="text-sm text-[var(--chalk-muted)]">달성 기준 개수</label>
-              <input
-                type="number"
-                min={1}
-                value={requiredCount}
-                onChange={(e) => setRequiredCount(Number(e.target.value))}
-                className="w-20 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-1 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-              />
-              <span className="text-sm text-[var(--chalk-muted)]">개 이상 완등 시 달성</span>
-            </div>
-            <label className="mb-1 block text-sm text-[var(--chalk-muted)]">완등 루트 선택 ({selectedRoutes.size}개 선택됨)</label>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(['10', '11', '12'] as const).map((grade) => {
-                const gradeRoutes = routes
-                  .filter((r) => r.grade_value === grade)
-                  .sort((a, b) => a.grade_detail.localeCompare(b.grade_detail))
-                return (
-                  <div key={grade} className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-                    <p className="mb-2 text-xs font-semibold text-[var(--chalk-muted)]">{grade}급</p>
-                    {gradeRoutes.length === 0 && <p className="text-xs text-[var(--chalk-muted)]">루트 없음</p>}
-                    {gradeRoutes.map((route) => {
-                      const isBusy = busyRouteIds.includes(route.id) && !selectedRoutes.has(route.id)
-                      return (
-                        <div key={route.id} className="py-1">
-                          <label className={`flex items-center gap-2 ${isBusy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
-                            <input
-                              type="checkbox"
-                              checked={selectedRoutes.has(route.id)}
-                              onChange={() => !isBusy && toggleRoute(route.id)}
-                              disabled={isBusy}
-                            />
-                            <span className="text-sm text-[var(--chalk)]">
-                              {route.name}
-                              <span className="ml-1 text-[var(--chalk-muted)]">
-                                ({WALL_TYPE_LABELS[route.wall_type as keyof typeof WALL_TYPE_LABELS] ?? route.wall_type} / {route.grade_value}{route.grade_detail})
-                              </span>
-                              {isBusy && (
-                                <span className="ml-1.5 rounded bg-orange-500/10 px-1 py-0.5 text-xs font-medium text-orange-500">진행중</span>
-                              )}
-                            </span>
-                          </label>
-                          {selectedRoutes.has(route.id) && (
-                            <div className="ml-5 mt-1 flex items-center gap-1">
-                              <input
-                                type="number"
-                                min={0}
-                                value={selectedRoutes.get(route.id) || ''}
-                                onChange={(e) => setRouteCount(route.id, Number(e.target.value) || 0)}
-                                className="w-16 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--chalk)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
-                              />
-                              <span className="text-xs text-[var(--chalk-muted)]">명</span>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {missionType === 'hold_count' && (
-          <div>
-            <label className="mb-1 block text-sm text-[var(--chalk-muted)]">미션 완등 홀 수 *</label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={1}
-                value={requiredCount || ''}
-                onChange={(e) => setRequiredCount(Number(e.target.value) || 0)}
-                className="w-28 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--chalk)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-              />
-              <span className="text-sm text-[var(--chalk-muted)]">개</span>
-            </div>
-          </div>
-        )}
-
-        {error && <p className="text-sm text-red-500">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
-        >
-          {loading ? '저장 중...' : isEdit ? '수정하기' : '이벤트 추가'}
-        </button>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <label className="block"><span className={fieldLabel}>제목</span><input value={title} onChange={(e) => setTitle(e.target.value)} required className={field} /></label>
+      <label className="block"><span className={fieldLabel}>설명</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} className={area} /></label>
+      <label className="block"><span className={fieldLabel}>상품 설명</span><input value={prizeDescription} onChange={(e) => setPrizeDescription(e.target.value)} required className={field} /></label>
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="block min-w-0"><span className={fieldLabel}>시작일</span><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required className={field} /></label>
+        <label className="block min-w-0"><span className={fieldLabel}>종료일</span><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required className={field} /></label>
       </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="block min-w-0"><span className={fieldLabel}>상태</span>
+          <Select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}><option value="draft">임시저장</option><option value="active">진행중</option><option value="ended">종료</option></Select>
+        </label>
+        <label className="block min-w-0"><span className={fieldLabel}>미션</span>
+          <Select value={missionType} onChange={(e) => setMissionType(e.target.value as typeof missionType)}><option value="route_completion">지정 루트 완등</option><option value="hold_count">홀드 수 달성</option></Select>
+        </label>
+      </div>
+      {missionType === 'hold_count' && (
+        <label className="block"><span className={fieldLabel}>목표 개수</span><input type="number" min={1} required value={requiredCount || ''} onChange={(e) => setRequiredCount(Number(e.target.value) || 0)} className={field} /></label>
+      )}
+      {missionType === 'route_completion' && (
+        <section className={`${card} p-[18px] md:p-[22px]`}>
+          <h2 className="text-[18px] font-semibold text-[var(--chalk)]">완등할 루트 {selectedRoutes.size}개</h2>
+          <p className="mt-1 text-[13px] text-[var(--chalk-muted)]">고른 루트마다 목표 인원을 적을 수 있어요</p>
+          <div className="mt-3 grid gap-x-6 gap-y-4 md:grid-cols-3">
+            {(['10', '11', '12'] as const).map((grade) => {
+              const gradeRoutes = routes.filter((r) => r.grade_value === grade).sort((a, b) => a.grade_detail.localeCompare(b.grade_detail))
+              return (
+                <div key={grade} className="min-w-0">
+                  <h3 className="mb-1 text-[14px] font-semibold text-[var(--primary)]">{grade}급</h3>
+                  {gradeRoutes.length === 0 ? <p className="text-[13px] text-[var(--chalk-muted)]">루트가 없어요</p> : (
+                    <ul className="max-h-64 divide-y divide-[#e3e9e5] overflow-y-auto overscroll-contain">
+                      {gradeRoutes.map((route) => {
+                        const on = selectedRoutes.has(route.id)
+                        const busy = busyRouteIds.includes(route.id) && !on
+                        return (
+                          <li key={route.id} className="py-2.5">
+                            <label className={`flex items-center gap-2.5 ${busy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+                              <input type="checkbox" checked={on} disabled={busy} onChange={() => toggleRoute(route.id)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[14px] font-semibold text-[var(--chalk)]">{route.name}</span>
+                                <span className="block text-[12px] text-[var(--chalk-muted)]">{WALL_TYPE_LABELS[route.wall_type as keyof typeof WALL_TYPE_LABELS] ?? route.wall_type} · {route.grade_value}{route.grade_detail}</span>
+                              </span>
+                              {busy && <Tag muted>진행중</Tag>}
+                            </label>
+                            {on && (
+                              <label className="ml-[30px] mt-2 flex items-center gap-2 text-[13px] text-[var(--chalk-muted)]">목표
+                                <input type="number" min={0} value={selectedRoutes.get(route.id) || ''} onChange={(e) => setRouteCount(route.id, Number(e.target.value) || 0)} className="h-9 w-16 rounded-xl border border-[#d9e0dc] bg-white px-2 text-center text-[14px] text-[var(--chalk)] outline-none focus:border-[var(--primary)]" />명
+                              </label>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+      <ErrorText>{error}</ErrorText>
+      <button type="submit" disabled={loading} className={button.primary}>{loading ? '저장 중...' : '저장하기'}</button>
+      <Link href="/admin/events" className={button.ghost}>목록으로</Link>
     </form>
   )
 }

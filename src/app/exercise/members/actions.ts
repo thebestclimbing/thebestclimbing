@@ -18,6 +18,7 @@ export type MemberLogItem = {
   attempt_count: number;
   is_completed: boolean;
   completion_requested: boolean;
+  rejected_at: string | null;
   is_round_trip: boolean;
   round_trip_count: number;
   logged_at: string;

@@ -46,7 +46,7 @@ export default function LogActions({ kind, id, approved, canRequest }: { kind: L
           <p className="mb-3 mt-2 text-[15px] text-[var(--chalk-muted)]">지우면 되돌릴 수 없어요.</p>
           <div className="flex gap-2.5">
             <button type="button" disabled={busy} onClick={() => dialog.current?.close()} className={button.soft}>그대로 두기</button>
-            <button type="button" disabled={busy} onClick={() => run(deleteLog, () => { router.replace(list); router.refresh(); })} className={button.danger}>{busy ? "지우는 중..." : "지우기"}</button>
+            <button type="button" disabled={busy} onClick={() => run(deleteLog, () => router.replace(list))} className={button.danger}>{busy ? "지우는 중..." : "지우기"}</button>
           </div>
         </div>
       </dialog>

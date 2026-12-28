@@ -1,12 +1,11 @@
-import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdminPage } from "@/lib/require-admin";
 import { fetchAll, gradeOf, loadRoutes } from "@/lib/gamification/server";
 import type { Challenge } from "@/types/database";
 import ChallengeManager from "./ChallengeManager";
 
 export default async function AdminChallengesPage() {
-  if (!(await requireAdmin())) redirect("/login?next=/admin/challenges");
+  await requireAdminPage("/admin/challenges");
   const admin = createAdminClient();
   const [{ data, error }, achieved, routes] = await Promise.all([
     admin.from("challenges").select("*").order("sort_order").order("created_at"),

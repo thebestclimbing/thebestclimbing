@@ -1,65 +1,22 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { card } from "@/components/ui/kit";
+import { ADMIN_LINKS } from "@/lib/admin-links";
+import { requireAdminPage } from "@/lib/require-admin";
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  await requireAdminPage("/admin");
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">관리자</h1>
-      <ul className="flex flex-col gap-2">
-        <li>
-          <Link href="/admin/members" className="text-blue-600 hover:underline">
-            회원관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/routes" className="text-blue-600 hover:underline">
-            암벽문제관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/outdoor-routes" className="text-blue-600 hover:underline">
-            외벽문제관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/seasons" className="text-blue-600 hover:underline">
-            시즌관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/attendance" className="text-blue-600 hover:underline">
-            출석관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/reservations" className="text-blue-600 hover:underline">
-            일일체험예약자관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/notices" className="text-blue-600 hover:underline">
-            공지관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/board" className="text-blue-600 hover:underline">
-            게시판관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/events" className="text-blue-600 hover:underline">
-            이벤트관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/completions" className="text-blue-600 hover:underline">
-            완등관리
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/challenges" className="text-blue-600 hover:underline">
-            챌린지관리
-          </Link>
-        </li>
+    <div className="mx-auto max-w-[1080px] pb-6 pt-4 md:py-9">
+      <h1 className="mb-4 font-display text-[28px] leading-9 text-[var(--chalk)]">관리자</h1>
+      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
+        {ADMIN_LINKS.map((l) => (
+          <li key={l.key}>
+            <Link href={l.href} className={`${card} flex h-[72px] items-center justify-between px-[18px] text-[15px] font-semibold text-[var(--chalk)] hover:text-[var(--primary)] md:px-[22px]`}>
+              {l.label}<ChevronRight className="h-4 w-4 text-[#a9b2ad]" aria-hidden />
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );

@@ -24,7 +24,6 @@ const isActive = (pathname: string, item: (typeof MENU)[number]) =>
 const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
   "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
-  "/statistics/route-holds", "/statistics/route-completions",
   "/notice", "/board", "/gallery",
 ];
 
@@ -39,6 +38,8 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/exercise\//, title: "기록 상세", up: "/exercise" },
   { match: /^\/statistics\/members\//, title: "회원", up: "/statistics/ranking" },
   { match: /^\/statistics\/kings$/, title: "이달의 기록왕", up: "/statistics/ranking" },
+  { match: /^\/statistics\/route-holds$/, title: "루트별 평균 홀드수", up: "/member" },
+  { match: /^\/statistics\/route-completions$/, title: "루트별 완등", up: "/member" },
   { match: /^\/statistics/, title: "랭킹" },
   { match: /^\/(notice|board|gallery)$/, title: "커뮤니티" },
   { match: /^\/notice\//, title: "공지", up: "/notice" },
@@ -55,6 +56,12 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
   { match: /^\/reservation\/guide$/, title: "이용 안내", up: "/reservation" },
   { match: /^\/admin\/routes\/.+/, title: "코스", up: "/admin/routes" },
+  { match: /^\/admin\/members\/.+/, title: "회원", up: "/admin/members" },
+  { match: /^\/admin\/outdoor-routes\/.+/, title: "외벽문제", up: "/admin/outdoor-routes" },
+  { match: /^\/admin\/notices\/.+/, title: "공지", up: "/admin/notices" },
+  { match: /^\/admin\/events\/.+/, title: "이벤트", up: "/admin/events" },
+  { match: /^\/admin\/board\/.+/, title: "게시판", up: "/admin/board" },
+  { match: /^\/admin\/seasons\/.+/, title: "시즌", up: "/admin/seasons" },
   { match: /^\/attendance$/, title: "출석", up: "/" },
 ];
 

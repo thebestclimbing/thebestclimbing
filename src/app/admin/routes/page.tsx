@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { StampIcon } from "@/components/gamification/StampBadge";
-import { button, card, EmptyNote, Tag } from "@/components/ui/kit";
-import { requireAdmin } from "@/lib/require-admin";
+import { button, card, EmptyNote, smallButton, Tag } from "@/components/ui/kit";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { WALL_TYPE_LABELS } from "@/types/database";
-import { AdminFrame } from "../AdminFrame";
+import { AdminFrame, AdminTitle } from "../AdminFrame";
+import { DeleteButton } from "../DeleteButton";
 import RouteArchiveButton from "./RouteArchiveButton";
-import RouteDeleteButton from "./RouteDeleteButton";
 
 export default async function AdminRoutesPage() {
-  if (!(await requireAdmin())) redirect("/login?next=/admin/routes");
+  await requireAdminPage("/admin/routes");
   const supabase = await createClient();
   const { data: routes, error } = await supabase
     .from("routes")
@@ -20,10 +19,7 @@ export default async function AdminRoutesPage() {
 
   return (
     <AdminFrame current="routes">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="font-display text-[28px] text-[var(--chalk)]">코스 {routes.length}개</h1>
-        <Link href="/admin/routes/new" className={`${button.primary} w-auto! px-6`}>코스 등록</Link>
-      </div>
+      <AdminTitle action={<Link href="/admin/routes/new" className={`${button.primary} w-auto! px-6`}>코스 등록</Link>}>코스 {routes.length}개</AdminTitle>
       {routes.length === 0 ? <EmptyNote>등록된 코스가 없어요</EmptyNote> : (
         <ul className={`${card} divide-y divide-[#e3e9e5] px-[18px] py-2 md:px-[22px]`}>
           {routes.map((r) => (
@@ -36,9 +32,9 @@ export default async function AdminRoutesPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-start gap-2">
-                <Link href={`/admin/routes/${r.id}/edit`} className="inline-flex rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--chalk)] hover:bg-[var(--primary-muted)]">수정</Link>
+                <Link href={`/admin/routes/${r.id}/edit`} className={smallButton.soft}>수정</Link>
                 <RouteArchiveButton routeId={r.id} routeName={r.name} archived={!!r.archived_at} />
-                <RouteDeleteButton routeId={r.id} routeName={r.name} />
+                <DeleteButton table="routes" id={r.id} confirmText={`"${r.name}" 코스를 삭제할까요?`} blockedText="운동일지 기록이 있어 삭제할 수 없습니다. 대신 보관해 주세요." />
               </div>
             </li>
           ))}

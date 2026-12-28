@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoadingSpinner } from "@/components/LoadingSpinner";
+import { ErrorText, smallButton } from "@/components/ui/kit";
 import type { LogKind } from "@/lib/gamification/types";
 import { reviewCompletion } from "./actions";
 
@@ -24,20 +24,13 @@ export function CompletionReviewButtons({ logId, kind }: { logId: string; kind: 
     router.refresh();
   }
 
-  const base = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50";
   return (
-    <div className="inline-flex flex-col items-start gap-1">
+    <div>
       <div className="flex gap-2">
-        <button type="button" onClick={() => review("approve")} disabled={!!loading} className={`${base} bg-green-600 text-white hover:bg-green-700`}>
-          {loading === "approve" && <LoadingSpinner size="sm" className="text-white" />}
-          인증
-        </button>
-        <button type="button" onClick={() => review("reject")} disabled={!!loading} className={`${base} border border-[var(--border)] text-[var(--chalk-muted)] hover:bg-[var(--surface-muted)]`}>
-          {loading === "reject" && <LoadingSpinner size="sm" />}
-          인증 안 됨
-        </button>
+        <button type="button" onClick={() => review("approve")} disabled={!!loading} className={smallButton.primary}>{loading === "approve" ? "처리 중..." : "인증"}</button>
+        <button type="button" onClick={() => review("reject")} disabled={!!loading} className={smallButton.muted}>{loading === "reject" ? "처리 중..." : "인증 안 됨"}</button>
       </div>
-      {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
+      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

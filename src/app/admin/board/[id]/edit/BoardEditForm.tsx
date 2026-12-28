@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { SubmitButton } from "@/components/SubmitButton";
+import { area, button, ErrorText, field, fieldLabel } from "@/components/ui/kit";
 
 const LIST = "/admin/board";
 
@@ -37,28 +37,12 @@ export default function BoardEditForm({ post }: { post: { id: string; title: str
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card rounded-2xl p-6">
-      <div className="mb-4">
-        <label className="mb-1 block text-sm text-[var(--chalk-muted)]">제목 *</label>
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required className="input-base" />
-      </div>
-      <div className="mb-4">
-        <label className="mb-1 block text-sm text-[var(--chalk-muted)]">본문</label>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className="input-base min-h-[160px]" />
-      </div>
-      {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
-      <div className="flex gap-2">
-        <SubmitButton
-          loading={loading}
-          loadingLabel="수정 중..."
-          className="btn-primary disabled:pointer-events-none"
-        >
-          수정
-        </SubmitButton>
-        <Link href={LIST} className="btn-outline inline-block px-4 py-3 text-center text-sm">
-          취소
-        </Link>
-      </div>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <label className="block"><span className={fieldLabel}>제목</span><input value={title} onChange={(e) => setTitle(e.target.value)} required className={field} /></label>
+      <label className="block"><span className={fieldLabel}>본문</span><textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className={area} /></label>
+      <ErrorText>{error}</ErrorText>
+      <button type="submit" disabled={loading} className={button.primary}>{loading ? "저장 중..." : "저장하기"}</button>
+      <Link href={LIST} className={button.ghost}>목록으로</Link>
     </form>
   );
 }

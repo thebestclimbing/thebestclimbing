@@ -1,11 +1,11 @@
-import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/require-admin";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import RouteForm from "../../RouteForm";
 
 export default async function AdminRouteEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!(await requireAdmin())) redirect(`/login?next=/admin/routes/${id}/edit`);
+  await requireAdminPage(`/admin/routes/${id}/edit`);
   const supabase = await createClient();
   const { data: route } = await supabase
     .from("routes")

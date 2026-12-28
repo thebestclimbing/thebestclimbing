@@ -70,8 +70,8 @@ export default function StoryForm({ initialKind, climbs }: { initialKind: Kind; 
         climbLogId: brag || (kind === "text" && attach) ? climb?.id ?? null : null,
       });
       if (!result.ok) throw new Error(result.error);
+      // 이어서 refresh()를 부르면 이동이 취소될 수 있다. 옮겨 간 화면은 새로 불러온다.
       router.replace(result.href);
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "글을 올리지 못했어요.");
       setStatus("");

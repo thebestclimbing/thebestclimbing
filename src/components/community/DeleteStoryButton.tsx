@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteStory } from "@/lib/community/actions";
 
@@ -12,6 +12,7 @@ export function DeleteStoryButton({ kind, id, after, className = "shrink-0 p-2 t
   className?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [busy, setBusy] = useState(false);
   async function run() {
     if (!window.confirm("이 글을 지울까요? 사진과 댓글도 함께 지워져요.")) return;
@@ -22,8 +23,11 @@ export function DeleteStoryButton({ kind, id, after, className = "shrink-0 p-2 t
       setBusy(false);
       return;
     }
-    router.replace(after);
-    router.refresh();
+    // 다른 화면으로 옮길 때 refresh()까지 부르면 이동이 취소될 수 있다
+    if (pathname === after) {
+      setBusy(false);
+      router.refresh();
+    } else router.replace(after);
   }
   return <button type="button" onClick={run} disabled={busy} className={className}>{busy ? "삭제 중..." : "삭제"}</button>;
 }

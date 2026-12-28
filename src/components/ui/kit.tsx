@@ -86,3 +86,39 @@ export function Tag({ children, muted = false }: { children: ReactNode; muted?: 
 
 /** 이름과 값이 양 끝에 놓인 한 줄 + 진행 막대 위 숫자 */
 export const bigCount = "font-display text-[21px] leading-6 text-[var(--primary)]";
+
+export const area = "w-full resize-y rounded-2xl border border-[#d9e0dc] bg-white px-4 py-3.5 text-[15px] leading-6 text-[var(--chalk)] outline-none placeholder:text-[#8b9891] focus:border-[var(--primary)]";
+
+const SMALL = "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition disabled:pointer-events-none disabled:opacity-50";
+/** 목록 한 줄 안에 놓는 작은 버튼 */
+export const smallButton = {
+  primary: `${SMALL} bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]`,
+  soft: `${SMALL} bg-[var(--primary-muted)] text-[var(--primary)] hover:brightness-95`,
+  muted: `${SMALL} bg-[#eef1ef] text-[#4b5a52] hover:brightness-95`,
+  danger: `${SMALL} bg-[#fdeeee] text-[#d63b40] hover:brightness-95`,
+};
+
+/** 고르는 알약 버튼 (흰 카드 안에서 사용) */
+export const pill = (on: boolean) =>
+  `inline-flex h-[42px] items-center justify-center rounded-full px-4 text-[14px] font-medium transition ${on ? "bg-[#17251d] text-white" : "bg-[#eef1ef] text-[#4b5a52] hover:text-[var(--chalk)]"}`;
+
+export function ListCard({ children }: { children: ReactNode }) {
+  return <ul className={`${card} divide-y divide-[#e3e9e5] px-[18px] py-2 md:px-[22px]`}>{children}</ul>;
+}
+
+/** 왼쪽에 제목과 설명, 오른쪽에 버튼이 있는 줄. 좁으면 버튼이 아래로 내려간다. */
+export function ListRow({ title, tags, note, children }: { title: ReactNode; tags?: ReactNode; note?: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5">
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]"><span className="min-w-0 truncate">{title}</span>{tags}</div>
+        {note && <div className="mt-0.5 text-[13px] leading-5 text-[var(--chalk-muted)]">{note}</div>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </li>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return children ? <p role="alert" className="text-[13px] text-[#d63b40]">{children}</p> : null;
+}

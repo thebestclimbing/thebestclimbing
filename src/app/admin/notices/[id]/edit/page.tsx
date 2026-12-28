@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
+import { AdminFrame, AdminTitle } from "@/app/admin/AdminFrame";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { NoticeWriteForm } from "../../NoticeWriteForm";
 import type { DispatchVehicleOption, DispatchMemberOption, DispatchEntry } from "../../DispatchManager";
@@ -10,16 +11,8 @@ export default async function AdminNoticeEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const userId = await requireAdminPage(`/admin/notices/${id}/edit`);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/admin/notices/" + id + "/edit");
-
-  const { data: myProfile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (myProfile?.role !== "admin") redirect("/");
 
   const { data: notice, error } = await supabase
     .from("notices")
@@ -56,23 +49,9 @@ export default async function AdminNoticeEditPage({
   });
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--chalk)]">공지 수정</h1>
-      <NoticeWriteForm
-        authorId={user.id}
-        notice={notice}
-        vehicles={vehicles}
-        members={members}
-        initialDispatches={initialDispatches}
-      />
-      <p className="mt-6">
-        <Link
-          href="/admin/notices"
-          className="text-sm text-[var(--chalk-muted)] underline hover:text-[var(--chalk)]"
-        >
-          목록으로
-        </Link>
-      </p>
-    </div>
+    <AdminFrame current="notices">
+      <AdminTitle>공지 수정</AdminTitle>
+      <NoticeWriteForm authorId={userId} notice={notice} vehicles={vehicles} members={members} initialDispatches={initialDispatches} />
+    </AdminFrame>
   );
 }
