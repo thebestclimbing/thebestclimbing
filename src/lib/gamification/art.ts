@@ -90,7 +90,7 @@ export const BADGE_NAMES: Record<string, string> = {
   b13: "시작이 반",
 };
 
-const COLOR_BADGES: Record<string, string> = { b01: "b01", b02: "b02", b03: "b03", b04: "c04", b05: "c05" };
+const COLOR_BADGES: Record<string, string> = { b01: "b01", b02: "b02", b03: "b03", b04: "c04", b05: "c05", b07: "c07", b09: "c09", b10: "c10", b11: "c11" };
 
 export function badgeArt(badgeKey: string | null | undefined) {
   if (!badgeKey) return null;

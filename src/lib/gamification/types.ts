@@ -12,7 +12,7 @@ export type ChallengeView = {
 
 export type ChallengeState = ChallengeView & { achieved: boolean; progress: Progress };
 
-export type MemberBadge = { climberType: ClimberType | null; title: string | null };
+export type MemberBadge = { climberType: ClimberType | null; title: string | null; badgeKey: string | null };
 
 export type SaveLogInput = {
   /** 있으면 수정, 없으면 새 기록 */
@@ -65,13 +65,31 @@ export type MeResponse =
   | { loggedIn: false }
   | { loggedIn: true; climberType: ClimberType | null; notices: ReviewNotice[]; gained: ChallengeView[] };
 
+export type HomeStamp = {
+  routeId: string;
+  name: string;
+  grade: string;
+  stampKey: string | null;
+  /** 0이면 아직 못 깬 코스 */
+  count: number;
+  pending: boolean;
+  /** 이번 시즌 점수. 시즌에 없는 코스는 null */
+  point: number | null;
+};
+
+export type HomeRank = { rank: number; point: number; nextPoint: number | null; hint: string };
+
 export type HomeSummary = {
   name: string;
   climberType: ClimberType | null;
   title: string | null;
+  titleBadgeKey: string | null;
   collected: number;
   total: number;
-  recentStamps: { routeId: string; name: string; grade: string; stampKey: string | null; count: number; pending: boolean }[];
-  nextChallenge: ChallengeState | null;
+  /** 최근 완등한 코스 먼저, 남는 자리는 다음에 도전할 코스 (최대 6개) */
+  stamps: HomeStamp[];
+  challenges: ChallengeState[];
   suggestion: { id: string; name: string; grade: string } | null;
+  /** 진행 중인 시즌이 없으면 null */
+  rank: HomeRank | null;
 };

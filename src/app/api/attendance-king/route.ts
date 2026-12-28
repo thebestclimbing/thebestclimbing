@@ -5,7 +5,7 @@ import { getMonthStartEndKST } from "@/lib/date";
 /**
  * GET /api/attendance-king
  * 이달(한국 시간 기준) 출석 횟수 상위 3명 반환
- * 반환: { leaders: { rank: number; name: string; count: number }[] }
+ * 반환: { leaders: { id: string; rank: number; name: string; count: number }[] }
  */
 export async function GET() {
   let supabase;
@@ -51,6 +51,7 @@ export async function GET() {
   }
 
   const leaders = top3.map(([id, count]) => ({
+    id,
     rank: sorted.findIndex(([, c]) => c === count) + 1,
     name: nameById[id] ?? "",
     count,

@@ -6,7 +6,7 @@ import { effectiveProgressCount } from "@/lib/exercise-holds";
 /**
  * GET /api/clip-king
  * 이달(한국 시간 기준) 외벽문제 진행한 클립 수(왕복 포함 progress_clip_count 합계) 상위 3명 반환
- * 반환: { leaders: { rank: number; name: string; count: number }[] }
+ * 반환: { leaders: { id: string; rank: number; name: string; count: number }[] }
  */
 export async function GET() {
   let supabase;
@@ -56,6 +56,7 @@ export async function GET() {
   }
 
   const leaders = top3.map(([id, count]) => ({
+    id,
     rank: sorted.findIndex(([, c]) => c === count) + 1,
     name: nameById[id] ?? "",
     count,

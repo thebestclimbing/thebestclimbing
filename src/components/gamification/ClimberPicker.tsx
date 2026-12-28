@@ -42,7 +42,7 @@ export function ClimberPicker({ initial = null, onDone, onCancel }: {
         </>
       }
     >
-      <h2 className="text-2xl font-black text-[var(--chalk)]">나의 클라이머를 골라요</h2>
+      <h2 className="text-2xl font-display text-[var(--chalk)]">나의 클라이머를 골라요</h2>
       <p className="mt-2 text-sm text-[var(--chalk-muted)]">완등 모션과 랭킹에 이 모습으로 나와요</p>
       <div className="mt-6 grid w-full max-w-sm grid-cols-2 gap-3" role="radiogroup" aria-label="클라이머">
         {(["female", "male"] as const).map((type) => {

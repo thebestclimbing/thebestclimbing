@@ -8,11 +8,11 @@ import ExerciseLogSection from "./ExerciseLogSection";
 import ExerciseTabs from "./ExerciseTabs";
 import ExerciseMonthStats from "./ExerciseMonthStats";
 
-export default async function ExercisePage({ searchParams }: { searchParams: Promise<{ route?: string }> }) {
-  const { route: initialRouteId } = await searchParams;
+export default async function ExercisePage({ searchParams }: { searchParams: Promise<{ route?: string; new?: string }> }) {
+  const { route: initialRouteId, new: newLog } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/exercise");
+  if (!user) redirect(`/login?next=${encodeURIComponent(newLog ? "/exercise?new=1" : "/exercise")}`);
 
   const { data: logsRaw } = await supabase
     .from("exercise_logs")
@@ -199,6 +199,8 @@ export default async function ExercisePage({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-4xl px-4 py-8 lg:max-w-5xl lg:px-6 lg:py-10 xl:max-w-6xl xl:px-8 xl:py-12">
       <ExerciseTabs />
       <ExerciseLogSection
+        key={newLog ?? "list"}
+        openForm={!!newLog}
         initialRouteId={(routes ?? []).some((r) => r.id === initialRouteId) ? initialRouteId : undefined}
         profileId={user.id}
         routes={routes ?? []}

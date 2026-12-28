@@ -12,7 +12,9 @@ import {
   type EvalContext,
   type EvalLog,
 } from "./evaluate";
-import type { ChallengeState, ChallengeView, HomeSummary, MemberBadge } from "./types";
+import { getFullRankingList } from "@/lib/rank-point-leaders";
+import { rankHint } from "./rank-hint";
+import type { ChallengeState, ChallengeView, HomeRank, HomeStamp, HomeSummary, MemberBadge } from "./types";
 
 export type Admin = ReturnType<typeof createAdminClient>;
 
@@ -265,15 +267,16 @@ type BadgeRow = {
   id: string;
   climber_type: ClimberType | null;
   title_score_tier: number | null;
-  challenge: { title: string } | { title: string }[] | null;
+  challenge: { title: string; badge_key: string | null } | { title: string; badge_key: string | null }[] | null;
 };
 
-const BADGE_COLUMNS = "id, climber_type, title_score_tier, challenge:challenges!title_challenge_id(title)";
+const BADGE_COLUMNS = "id, climber_type, title_score_tier, challenge:challenges!title_challenge_id(title, badge_key)";
 
 function toBadge(row: BadgeRow): MemberBadge {
   const challenge = Array.isArray(row.challenge) ? row.challenge[0] : row.challenge;
   const title = challenge?.title ?? (row.title_score_tier != null ? SCORE_TITLES[row.title_score_tier]?.title : null);
-  return { climberType: row.climber_type, title: title ?? null };
+  const badgeKey = challenge ? challenge.badge_key : row.title_score_tier != null ? `score${row.title_score_tier}` : null;
+  return { climberType: row.climber_type, title: title ?? null, badgeKey };
 }
 
 /** 이름 옆에 보여줄 캐릭터와 칭호. 다른 회원에게 공개되는 정보만 담는다. */
@@ -290,43 +293,76 @@ export async function dropStaleScoreTitle(admin: Admin, profileId: string, tier:
   await admin.from("profiles").update({ title_score_tier: null }).eq("id", profileId).eq("title_score_tier", tier);
 }
 
+const HOME_STAMPS = 6;
+
+async function loadHomeRank(admin: Admin, profileId: string, routes: RouteInfo[], logs: MemberLog[]) {
+  const pointByRoute = new Map<string, number>();
+  const seasonId = await currentSeasonId(admin, "indoor");
+  if (!seasonId) return { rank: null as HomeRank | null, pointByRoute };
+  const [{ data: points, error }, ranking] = await Promise.all([
+    admin.from("route_season_points").select("route_id, rank_point").eq("season_id", seasonId),
+    getFullRankingList(admin, seasonId),
+  ]);
+  if (error) throw new Error(error.message);
+  for (const p of points ?? []) pointByRoute.set(p.route_id as string, p.rank_point as number);
+
+  const mine = ranking.find((r) => r.id === profileId);
+  if (!mine) return { rank: null, pointByRoute };
+  // 이번 시즌에 이미 완등했거나 인증을 기다리는 코스는 다시 깨도 점수가 오르지 않는다
+  const done = new Set(logs.filter((l) => l.seasonId === seasonId && countsAsStamp(l.status)).map((l) => l.routeId));
+  const open = routes
+    .filter((r) => !r.archived_at && !done.has(r.id) && pointByRoute.has(r.id))
+    .map((r) => ({ name: r.name, point: pointByRoute.get(r.id)! }));
+  const others = ranking.filter((r) => r.id !== profileId).map((r) => r.point);
+  return { rank: { rank: mine.rank, point: mine.point, ...rankHint(mine.point, others, open) }, pointByRoute };
+}
+
 export async function getHomeSummary(admin: Admin, profileId: string): Promise<HomeSummary> {
-  const [{ data: profile }, badges, sync] = await Promise.all([
+  const [{ data: profile }, badges, evaluation] = await Promise.all([
     admin.from("profiles").select("name").eq("id", profileId).single(),
     getMemberBadges(admin, [profileId]),
     evaluateMember(admin, profileId),
   ]);
-  const stamps = collectStamps(sync.logs);
-  const routes = visibleRoutes(sync.routes, stamps);
-  const byId = new Map(sync.routes.map((r) => [r.id, r]));
-  const recentStamps = [...stamps.values()]
+  const { logs } = evaluation;
+  const { rank, pointByRoute } = await loadHomeRank(admin, profileId, evaluation.routes, logs);
+  const stamps = collectStamps(logs);
+  const routes = visibleRoutes(evaluation.routes, stamps);
+  const byId = new Map(evaluation.routes.map((r) => [r.id, r]));
+  const toStamp = (r: RouteInfo, count: number, pending: boolean): HomeStamp => ({
+    routeId: r.id, name: r.name, grade: gradeOf(r), stampKey: r.stamp_key, count, pending, point: pointByRoute.get(r.id) ?? null,
+  });
+
+  // 못 깬 코스 중 가장 많이 올라간 코스, 없으면 가장 쉬운 코스를 먼저 권한다
+  const best = new Map<string, number>();
+  for (const l of logs) best.set(l.routeId, Math.max(best.get(l.routeId) ?? 0, l.progress / Math.max(1, l.holdCount)));
+  const todo = routes
+    .filter((r) => !r.archived_at && !stamps.has(r.id))
+    .sort((a, b) => (best.get(b.id) ?? 0) - (best.get(a.id) ?? 0) || gradeRank(gradeOf(a)) - gradeRank(gradeOf(b)));
+  const recent = [...stamps.values()]
     .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
-    .slice(0, 3)
+    .slice(0, HOME_STAMPS)
     .flatMap((s) => {
       const r = byId.get(s.routeId);
-      return r ? [{ routeId: r.id, name: r.name, grade: gradeOf(r), stampKey: r.stamp_key, count: s.count, pending: s.pending === s.count }] : [];
+      return r ? [toStamp(r, s.count, s.pending === s.count)] : [];
     });
+
   // 놀리는 챌린지는 "곧 받아요"로 권하지 않는다
-  const nextChallenge =
-    sync.states
-      .filter((s) => !s.achieved && s.kind === "praise")
-      .sort((a, b) => b.progress.current / b.progress.target - a.progress.current / a.progress.target)[0] ?? null;
+  const challenges = evaluation.states
+    .filter((s) => !s.achieved && s.kind === "praise")
+    .sort((a, b) => b.progress.current / b.progress.target - a.progress.current / a.progress.target)
+    .slice(0, 2);
 
-  // 못 깬 코스 중 가장 많이 올라간 코스, 없으면 가장 쉬운 코스를 권한다
-  const best = new Map<string, number>();
-  for (const l of sync.logs) best.set(l.routeId, Math.max(best.get(l.routeId) ?? 0, l.progress / Math.max(1, l.holdCount)));
-  const suggestion = routes
-    .filter((r) => !r.archived_at && !stamps.has(r.id))
-    .sort((a, b) => (best.get(b.id) ?? 0) - (best.get(a.id) ?? 0) || gradeRank(gradeOf(a)) - gradeRank(gradeOf(b)))[0];
-
+  const badge = badges[profileId];
   return {
     name: profile?.name ?? "",
-    climberType: badges[profileId]?.climberType ?? null,
-    title: badges[profileId]?.title ?? null,
+    climberType: badge?.climberType ?? null,
+    title: badge?.title ?? null,
+    titleBadgeKey: badge?.badgeKey ?? null,
     collected: stamps.size,
     total: routes.length,
-    recentStamps,
-    nextChallenge,
-    suggestion: suggestion ? { id: suggestion.id, name: suggestion.name, grade: gradeOf(suggestion) } : null,
+    stamps: [...recent, ...todo.slice(0, HOME_STAMPS - recent.length).map((r) => toStamp(r, 0, false))],
+    challenges,
+    suggestion: todo[0] ? { id: todo[0].id, name: todo[0].name, grade: gradeOf(todo[0]) } : null,
+    rank,
   };
 }

@@ -19,6 +19,7 @@ export default function ExerciseLogAddSection({
   completedRouteIds = [],
   eventRouteIds = [],
   initialRouteId,
+  openForm = false,
   lastProgress,
   onSaved,
 }: {
@@ -27,10 +28,11 @@ export default function ExerciseLogAddSection({
   eventRouteIds?: string[];
   /** 값이 있으면 이 코스를 고른 채 폼을 열어 둔다 */
   initialRouteId?: string;
+  openForm?: boolean;
   lastProgress: Record<string, number>;
   onSaved: (result: LogResult) => void;
 }) {
-  const [showForm, setShowForm] = useState(!!initialRouteId);
+  const [showForm, setShowForm] = useState(openForm || !!initialRouteId);
 
   return (
     <section className="mb-6 md:mb-8 lg:mb-10">

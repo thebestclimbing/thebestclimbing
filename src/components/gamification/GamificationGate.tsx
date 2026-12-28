@@ -99,7 +99,7 @@ function GainedSummary({ challenges, onClose }: { challenges: ChallengeView[]; o
       }
     >
       <Pill>챌린지 달성</Pill>
-      <h2 className="mt-3 text-2xl font-black text-[var(--chalk)]">그동안의 기록으로<br />칭호 {challenges.length}개를 받았어요</h2>
+      <h2 className="mt-3 text-2xl font-display text-[var(--chalk)]">그동안의 기록으로<br />칭호 {challenges.length}개를 받았어요</h2>
       <ul className="mt-6 grid grid-cols-3 gap-x-3 gap-y-5">
         {challenges.map((c) => (
           <li key={c.id} className="flex flex-col items-center gap-1">

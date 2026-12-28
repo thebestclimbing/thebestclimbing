@@ -36,6 +36,11 @@ export default function AdminPage() {
           </Link>
         </li>
         <li>
+          <Link href="/admin/notices" className="text-blue-600 hover:underline">
+            공지관리
+          </Link>
+        </li>
+        <li>
           <Link href="/admin/board" className="text-blue-600 hover:underline">
             게시판관리
           </Link>

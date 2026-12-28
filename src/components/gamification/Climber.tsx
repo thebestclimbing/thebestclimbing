@@ -45,7 +45,7 @@ export function ClimberFace({ type, className = "" }: { type: ClimberType; class
         height={SIZES[`${type}-wave`][1]}
         unoptimized
         className="absolute max-w-none"
-        style={type === "female" ? { width: "150%", left: "-22%", top: "2%" } : { width: "155%", left: "-38%", top: "2%" }}
+        style={type === "female" ? { width: "150%", left: "-22%", top: "2%" } : { width: "150%", left: "-28%", top: "-14%" }}
       />
     </span>
   );

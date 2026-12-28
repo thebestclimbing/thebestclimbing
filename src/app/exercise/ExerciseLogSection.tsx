@@ -46,6 +46,7 @@ export default function ExerciseLogSection({
   logs,
   completedRouteSeasonDates,
   initialRouteId,
+  openForm = false,
   children,
 }: {
   profileId: string;
@@ -55,6 +56,8 @@ export default function ExerciseLogSection({
   logs: LogItem[];
   completedRouteSeasonDates: Record<string, string>;
   initialRouteId?: string;
+  /** 기록하기로 들어오면 입력 폼을 열어 둔다 */
+  openForm?: boolean;
   children?: React.ReactNode;
 }) {
   const [result, setResult] = useState<LogResult | null>(null);
@@ -72,6 +75,7 @@ export default function ExerciseLogSection({
       <ExerciseLogAddSection
         key={retry.key}
         initialRouteId={retry.routeId}
+        openForm={openForm}
         lastProgress={lastProgress}
         routes={routes}
         completedRouteIds={completedRouteIds}

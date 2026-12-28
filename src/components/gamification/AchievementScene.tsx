@@ -46,7 +46,7 @@ export function AchievementScene({ challenge, onDone }: { challenge: ChallengeVi
         <ChallengeBadge badgeKey={challenge.badgeKey} title={challenge.title} className="w-44" />
       </motion.div>
       <p className="text-sm font-medium text-[var(--chalk-muted)]">{challenge.title}</p>
-      <p className="mt-1 text-2xl font-black text-[var(--chalk)]">{challenge.message || challenge.title}</p>
+      <p className="mt-1 text-2xl font-display text-[var(--chalk)]">{challenge.message || challenge.title}</p>
       {challenge.description && <p className="mt-3 text-sm text-[var(--chalk-muted)]">{challenge.description}</p>}
     </Scene>
   );

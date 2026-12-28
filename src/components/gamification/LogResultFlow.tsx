@@ -62,7 +62,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
         }
       >
         <Pill>{again ? "또 완등" : stamp ? "첫 완등" : "완등"}</Pill>
-        <h2 className="mb-4 mt-2 text-3xl font-black text-[var(--chalk)]">{route.name}</h2>
+        <h2 className="mb-4 mt-2 text-3xl font-display text-[var(--chalk)]">{route.name}</h2>
         <CompletionMotion motionKey={route.motionKey} routeName={route.name} climberType={result.climberType} className="aspect-square max-h-[46vh] w-full max-w-sm" />
       </Scene>
     );
@@ -93,7 +93,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
           >
             <StampBadge name={route.name} grade={route.grade} stampKey={route.stampKey} count={stamp.count} className="w-52" />
           </motion.div>
-          <h2 className="text-2xl font-black text-[var(--chalk)]">{again ? `${route.name} ${stamp.count}번째 완등!` : `${route.name} 완등!`}</h2>
+          <h2 className="text-2xl font-display text-[var(--chalk)]">{again ? `${route.name} ${stamp.count}번째 완등!` : `${route.name} 완등!`}</h2>
           <p className="mt-2 text-sm text-[var(--chalk-muted)]">
             {again ? "스탬프에 완등한 횟수가 올라가요" : `${stamp.total}개 중 ${stamp.collected}개를 모았어요`}
           </p>
@@ -129,7 +129,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
         }
       >
         <Pill>다음엔 꼭</Pill>
-        <h2 className="mt-2 text-4xl font-black text-white [text-shadow:0_3px_0_#3b2415,0_0_10px_#3b2415]">아깝다!</h2>
+        <h2 className="mt-2 text-4xl font-display text-white [text-shadow:0_3px_0_#3b2415,0_0_10px_#3b2415]">아깝다!</h2>
         <motion.div className="mt-6" initial={{ y: -160, rotate: -30 }} animate={{ y: [-160, 0, -18, 0], rotate: [-30, 8, 0, 0] }} transition={{ duration: 0.9 }}>
           <Climber type={result.climberType} pose="oops" className="h-56 w-auto" />
         </motion.div>

@@ -69,7 +69,7 @@ export function StampBadge({ name, grade, stampKey, count = 0, pending = false, 
       {done && (
         <span
           aria-hidden
-          className={`absolute bottom-0 right-[-4%] flex h-[42%] w-[42%] -rotate-12 items-center justify-center rounded-full border-[length:2cqw] border-white text-[14cqw] font-black text-white ${pending ? "bg-[#94a39b]" : "bg-[#e5383b]"}`}
+          className={`absolute bottom-0 right-[-4%] flex h-[42%] w-[42%] -rotate-12 items-center justify-center rounded-full border-[length:2cqw] border-white font-display text-[16cqw] text-white ${pending ? "bg-[#94a39b]" : "bg-[#e5383b]"}`}
         >
           {pending ? "대기" : "완등"}
         </span>

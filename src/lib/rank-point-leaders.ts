@@ -130,6 +130,7 @@ export async function getRankPointLeaders(seasonId: string, limit = 500): Promis
       rank: currentRank,
       name: idToName.get(id) ?? "(알 수 없음)",
       point,
+      id,
     };
   });
 }

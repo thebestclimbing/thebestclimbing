@@ -32,8 +32,8 @@ export function NoticeScene({ notices, onClose }: { notices: ReviewNotice[]; onC
         }
       >
         <Pill>완등 인증</Pill>
-        <h2 className="mt-3 text-2xl font-black text-[var(--chalk)]">인증 결과가 {notices.length}건 있어요</h2>
-        {points > 0 && <p className="mt-1 text-4xl font-black text-[var(--primary)]">+{points}점</p>}
+        <h2 className="mt-3 text-2xl font-display text-[var(--chalk)]">인증 결과가 {notices.length}건 있어요</h2>
+        {points > 0 && <p className="mt-1 text-4xl font-display text-[var(--primary)]">+{points}점</p>}
         <ul className="mt-5 w-full divide-y divide-[var(--border)] rounded-3xl bg-white px-4 text-left">
           {notices.map((n) => (
             <li key={n.id}>
@@ -76,7 +76,7 @@ export function NoticeScene({ notices, onClose }: { notices: ReviewNotice[]; onC
       >
         <Pill>완등 인증</Pill>
         {stamp}
-        <h2 className="mt-3 text-2xl font-black text-[var(--chalk)]">{payload.routeName} 완등 인증이<br />안 됐어요</h2>
+        <h2 className="mt-3 text-2xl font-display text-[var(--chalk)]">{payload.routeName} 완등 인증이<br />안 됐어요</h2>
         <p className="mt-3 text-sm leading-6 text-[var(--chalk-muted)]">
           {payload.logKind === "indoor" && <>스탬프에서 이번 완등이 빠졌어요.<br /></>}
           기록은 일지에 그대로 있어요.
@@ -101,7 +101,7 @@ export function NoticeScene({ notices, onClose }: { notices: ReviewNotice[]; onC
       <Pill>완등 인증</Pill>
       {stamp}
       <p className="mt-2 text-sm font-semibold text-[var(--chalk-muted)]">{payload.routeName} 완등 인증!</p>
-      <p className="mt-1 text-4xl font-black text-[var(--chalk)]">
+      <p className="mt-1 text-4xl font-display text-[var(--chalk)]">
         {payload.points ? `+${payload.points}점` : payload.stampCount && payload.stampCount > 1 ? `${payload.stampCount}번째 완등` : "완등 확정"}
       </p>
       {rank && <p className="mt-3 text-sm text-[var(--chalk-muted)]">{rank}</p>}

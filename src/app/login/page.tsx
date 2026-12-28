@@ -180,7 +180,13 @@ function LoginForm() {
           회원가입
         </Link>
       </p>
-      <p className="mt-2 text-center">
+      <Link
+        href="/reservation"
+        className="mt-6 flex h-[52px] items-center justify-center rounded-2xl bg-[var(--primary-muted)] text-[15px] font-semibold text-[var(--primary)]"
+      >
+        일일체험 예약하기
+      </Link>
+      <p className="mt-4 text-center">
         <Link href="/" className="text-sm text-[var(--chalk-muted)] hover:underline">
           메인으로
         </Link>

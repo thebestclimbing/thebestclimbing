@@ -6,6 +6,7 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMemberBadges } from "@/lib/gamification/server";
 import { MemberClimberCard } from "./MemberClimberCard";
+import { MoreMenu } from "./MoreMenu";
 import { MemberVehicleForm } from "./MemberVehicleForm";
 
 export default async function MemberPage() {
@@ -15,7 +16,7 @@ export default async function MemberPage() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("name, email, phone, membership_start, membership_end, allow_tease")
+    .select("name, email, phone, membership_start, membership_end, allow_tease, role")
     .eq("id", user.id)
     .single();
 
@@ -103,6 +104,7 @@ export default async function MemberPage() {
         profileId={user.id}
         initial={vehicle ?? null}
       />
+      <MoreMenu isAdmin={profile.role === "admin"} />
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Link
           href="/"
