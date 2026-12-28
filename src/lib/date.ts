@@ -54,3 +54,10 @@ export function formatDateKST(iso: string): string {
   const date = iso.includes("T") ? new Date(iso) : new Date(iso + "T12:00:00");
   return date.toLocaleDateString("ko-KR", { timeZone: TZ });
 }
+
+/** YYYY-MM-DD → "12월 23일". 올해가 아니면 연도를 붙인다. */
+export function formatMonthDay(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  const text = `${m}월 ${d}일`;
+  return y === Number(getTodayISOKST().slice(0, 4)) ? text : `${y}년 ${text}`;
+}

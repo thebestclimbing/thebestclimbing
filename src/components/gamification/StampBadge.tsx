@@ -85,3 +85,15 @@ export function StampBadge({ name, grade, stampKey, count = 0, pending = false, 
     </span>
   );
 }
+
+/** 목록에서 코스 이름 옆에 두는 작은 그림 */
+export function StampIcon({ name, stampKey, className = "h-12 w-12" }: { name: string; stampKey: string | null; className?: string }) {
+  const art = stampArt(stampKey, name);
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-muted)] ${className}`}>
+      {art
+        ? <Image src={art.src} alt="" width={80} height={80} unoptimized className="h-[80%] w-[80%] object-contain" />
+        : <span className="text-[13px] font-bold text-[var(--primary)]">{name.trim().slice(0, 2)}</span>}
+    </span>
+  );
+}

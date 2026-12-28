@@ -6,9 +6,8 @@ import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { StampBadge } from "@/components/gamification/StampBadge";
 import { useMemberBadge } from "@/components/gamification/member-badges";
+import { card } from "@/components/ui/kit";
 import type { ChallengeState, HomeRank, HomeSummary } from "@/lib/gamification/types";
-
-export const homeCard = "rounded-[24px] bg-white shadow-[0_6px_20px_rgba(23,60,38,.07)]";
 
 export function SectionTitle({ children, href }: { children: ReactNode; href?: string }) {
   return (
@@ -21,7 +20,7 @@ export function SectionTitle({ children, href }: { children: ReactNode; href?: s
 
 export function MyRankCard({ rank }: { rank: HomeRank }) {
   return (
-    <Link href="/statistics/ranking" className={`${homeCard} block px-[18px] py-[18px]`}>
+    <Link href="/statistics/ranking" className={`${card} block px-[18px] py-[18px]`}>
       <span className="flex justify-between text-[13px] text-[var(--chalk-muted)]"><span>센터랭크</span><span>내 점수</span></span>
       <span className="mb-3 mt-0.5 flex justify-between font-display text-[26px] leading-8">
         <span className="text-[var(--chalk)]">{rank.rank}위</span>
@@ -46,7 +45,7 @@ export function ChallengeSection({ challenges }: { challenges: ChallengeState[] 
       <SectionTitle href="/exercise/challenges">도전 중인 챌린지</SectionTitle>
       <div className="grid gap-4 md:grid-cols-2">
         {challenges.map((c, i) => (
-          <Link key={c.id} href="/exercise/challenges" className={`${homeCard} items-center gap-4 p-3.5 md:p-[18px] ${i > 0 ? "hidden md:flex" : "flex"}`}>
+          <Link key={c.id} href="/exercise/challenges" className={`${card} items-center gap-4 p-3.5 md:p-[18px] ${i > 0 ? "hidden md:flex" : "flex"}`}>
             <ChallengeBadge badgeKey={c.badgeKey} title={c.title} className="w-[66px] md:w-[84px]" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold text-[var(--chalk)] md:text-[17px]">{c.title}</span>
@@ -65,7 +64,7 @@ export function StampSection({ summary }: { summary: HomeSummary }) {
   return (
     <section>
       <SectionTitle href="/exercise/stamps">내 스탬프 {summary.collected}/{summary.total}</SectionTitle>
-      <ul className={`${homeCard} grid grid-cols-3 gap-2 px-3 pb-4 pt-5 md:grid-cols-6 md:px-6 md:pb-5`}>
+      <ul className={`${card} grid grid-cols-3 gap-2 px-3 pb-4 pt-5 md:grid-cols-6 md:px-6 md:pb-5`}>
         {summary.stamps.map((s, i) => (
           <li key={s.routeId} className={i > 2 ? "hidden md:block" : ""}>
             <Link href={`/exercise/stamps/${s.routeId}`} className="flex flex-col items-center text-center">
@@ -108,7 +107,7 @@ export function NewsSection({ items, loading }: { items: NewsItem[]; loading: bo
   return (
     <section>
       <SectionTitle href="/notice">공지와 이벤트</SectionTitle>
-      <ul className={`${homeCard} px-[18px] py-1.5 md:px-6`}>
+      <ul className={`${card} px-[18px] py-1.5 md:px-6`}>
         {items.map((n) => (
           <li key={n.id}>
             <Link href={n.href} className="flex h-[51px] items-center gap-2.5">
@@ -128,7 +127,7 @@ export type King = { label: string; unit: string; leader: { id: string; name: st
 
 export function KingsCard({ month, kings, loading }: { month: string; kings: King[]; loading: boolean }) {
   return (
-    <section className={`${homeCard} px-[18px] pb-3 pt-5 md:px-[22px] md:pt-6`}>
+    <section className={`${card} px-[18px] pb-3 pt-5 md:px-[22px] md:pt-6`}>
       <h2 className="mb-2 text-[18px] font-semibold text-[var(--chalk)]">{month}의 기록왕</h2>
       <ul className="divide-y divide-[var(--border)]">
         {kings.map((k) => (
@@ -160,7 +159,7 @@ export function RankList({ rows, loading }: { rows: RankRow[]; loading: boolean 
   return (
     <section className="hidden md:block">
       <SectionTitle href="/statistics/ranking">센터랭크</SectionTitle>
-      <ol className={`${homeCard} px-[22px] py-2.5`}>
+      <ol className={`${card} px-[22px] py-2.5`}>
         {rows.map((r, i) => <RankRowItem key={r.id ?? i} row={r} />)}
         {rows.length === 0 && <li className="flex h-[67px] items-center text-[14px] text-[var(--chalk-muted)]">{loading ? "불러오는 중..." : "이번 시즌 기록이 아직 없어요"}</li>}
       </ol>

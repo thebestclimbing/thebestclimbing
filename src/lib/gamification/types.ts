@@ -22,6 +22,8 @@ export type SaveLogInput = {
   attempts: number;
   roundTrips: number;
   loggedAt: string;
+  /** 넘기지 않으면 기존 메모를 그대로 둔다 */
+  memo?: string;
 };
 
 export type LogKind = "indoor" | "outdoor";

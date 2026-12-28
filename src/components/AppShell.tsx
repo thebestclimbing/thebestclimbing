@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
-import { Award, House, MessageSquare, Plus, Trophy, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Award, ChevronLeft, House, MessageSquare, Plus, Trophy, UserRound } from "lucide-react";
 import { AdminMenu, IsAdminContext } from "@/components/AdminMenu";
 import { MemberAvatar } from "@/components/gamification/MemberBadge";
 import { newLogHref } from "@/lib/new-log-href";
@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const MENU = [
   { href: "/", label: "홈", icon: House, match: [] as string[] },
-  { href: "/exercise", label: "내 등반", icon: Award, match: ["/exercise"] },
+  { href: "/exercise", label: "내 등반", icon: Award, match: ["/exercise", "/member/title"] },
   { href: "/statistics/ranking", label: "랭킹", icon: Trophy, match: ["/statistics"] },
   { href: "/notice", label: "커뮤니티", icon: MessageSquare, match: ["/notice", "/events", "/board", "/feed", "/gallery"] },
 ];
@@ -25,7 +25,31 @@ const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
   "/statistics", "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
   "/statistics/route-holds", "/statistics/route-completions",
-  "/notice", "/events", "/board", "/feed", "/gallery", "/member", "/reservation", "/attendance",
+  "/notice", "/events", "/board", "/feed", "/gallery", "/member", "/reservation",
+];
+
+/** 휴대폰 상단 제목. 탭 화면은 큰 제목, 하위 화면(up이 있는 것)은 뒤로가기와 제목을 보여준다. */
+const TITLES: { match: RegExp; title: string; up?: string }[] = [
+  { match: /^\/exercise(\/(outdoor|stamps|challenges))?$/, title: "내 등반" },
+  { match: /^\/exercise\/new$/, title: "오늘 뭐 탔어요?", up: "/exercise" },
+  { match: /^\/exercise\/members$/, title: "회원 운동일지", up: "/member" },
+  { match: /^\/exercise\/stamps\//, title: "코스", up: "/exercise/stamps" },
+  { match: /^\/exercise\/.+\/edit$/, title: "기록 수정", up: "/exercise" },
+  { match: /^\/exercise\/outdoor\//, title: "기록 상세", up: "/exercise/outdoor" },
+  { match: /^\/exercise\//, title: "기록 상세", up: "/exercise" },
+  { match: /^\/statistics/, title: "랭킹" },
+  { match: /^\/(notice|events|board|feed|gallery)$/, title: "커뮤니티" },
+  { match: /^\/notice\//, title: "공지", up: "/notice" },
+  { match: /^\/events\//, title: "이벤트", up: "/events" },
+  { match: /^\/(board|feed|gallery)\/new$/, title: "글쓰기", up: "/board" },
+  { match: /^\/board\//, title: "자유글", up: "/board" },
+  { match: /^\/feed\//, title: "사진", up: "/feed" },
+  { match: /^\/gallery\//, title: "사진", up: "/gallery" },
+  { match: /^\/member$/, title: "마이", up: "/" },
+  { match: /^\/member\/title$/, title: "칭호 바꾸기", up: "/member" },
+  { match: /^\/member\/register$/, title: "회원가입", up: "/login" },
+  { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
+  { match: /^\/attendance$/, title: "출석", up: "/" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -52,12 +76,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isHome = pathname === "/";
   const showTabBar = TAB_PAGES.includes(pathname);
 
-  // 이미 운동일지에 있어도 입력 폼이 다시 열리도록 매번 다른 주소로 이동한다
-  function openNewLog(e: MouseEvent) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    router.push(`/exercise?new=${Date.now()}`);
-  }
+  const heading = TITLES.find((t) => t.match.test(pathname));
+  const up = heading?.up;
 
   const avatar = (
     <MemberAvatar profileId={user?.id} className="h-10 w-10">
@@ -85,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <AdminMenu className={`text-[15px] hover:text-[var(--primary)] ${under(pathname, "/admin") ? "font-semibold text-[var(--primary)]" : "font-medium text-[#4b5a52]"}`} />
             </nav>
             <div className="ml-auto flex items-center gap-6 lg:gap-11">
-              <Link href={newLogHref()} onClick={openNewLog} className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary)] px-[22px] text-[15px] font-semibold text-white hover:bg-[var(--primary-hover)]">기록하기</Link>
+              <Link href={newLogHref()} className="flex h-[52px] items-center whitespace-nowrap rounded-2xl bg-[var(--primary)] px-[22px] text-[15px] font-semibold text-white hover:bg-[var(--primary-hover)]">기록하기</Link>
               {user ? (
                 <Link href="/member" aria-label={`내 정보 ${user.name ?? ""}`} className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]">{avatar}<span className={user.isAdmin ? "hidden lg:inline" : ""}>{user.name}</span></Link>
               ) : (
@@ -100,8 +120,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!isHome && (
         <header className="sticky top-0 z-50 bg-[var(--background)] pt-[var(--safe-area-top)] md:hidden">
           <div className="flex h-16 items-center justify-between px-5">
-            <Link href="/" className="font-display text-[20px] text-[var(--chalk)]">BestClimb</Link>
-            {user ? (
+            {up ? (
+              <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push(up))} className="-ml-2 flex items-center gap-1.5 py-2 pr-3 text-[18px] font-semibold text-[var(--chalk)]">
+                <ChevronLeft className="h-7 w-7" aria-hidden /><span className="sr-only">뒤로 가기, </span>{heading.title}
+              </button>
+            ) : heading ? <span className="font-display text-[27px] text-[var(--chalk)]">{heading.title}</span>
+              : <Link href="/" className="font-display text-[20px] text-[var(--chalk)]">BestClimb</Link>}
+            {up ? null : user ? (
               <div className="flex items-center gap-3">
                 <AdminMenu align="right" className="rounded-full bg-[var(--primary-muted)] py-2 pl-4 pr-3 text-[13px] font-semibold text-[var(--primary)]" />
                 <Link href="/member" aria-label="마이">{avatar}</Link>
@@ -114,14 +139,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {isHome ? <main>{children}</main> : (
-        <main className="mx-auto max-w-4xl px-4 pb-8 md:pb-0 lg:max-w-5xl lg:px-6 lg:pb-10 xl:max-w-6xl xl:px-8 xl:pb-12">{children}</main>
+        <main className="mx-auto max-w-[1160px] px-5 pb-8 md:pb-10">{children}</main>
       )}
 
       {showTabBar && (
         <nav aria-label="하단 메뉴" className="tab-bar-height fixed inset-x-0 bottom-0 z-50 rounded-t-[24px] bg-white shadow-[0_-4px_20px_rgba(23,60,38,.08)] md:hidden" style={{ paddingBottom: "var(--safe-area-bottom)" }}>
           <div className="grid h-[72px] grid-cols-5 items-center px-3">
             {MENU.slice(0, 2).map((item) => <Tab key={item.href} item={item} active={isActive(pathname, item)} />)}
-            <Link href={newLogHref()} onClick={openNewLog} aria-label="기록하기" className="mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[var(--primary)] text-white active:scale-95">
+            <Link href={newLogHref()} aria-label="기록하기" className="mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[var(--primary)] text-white active:scale-95">
               <Plus className="h-7 w-7" aria-hidden />
             </Link>
             {MENU.slice(2).map((item) => <Tab key={item.href} item={item} active={isActive(pathname, item)} />)}

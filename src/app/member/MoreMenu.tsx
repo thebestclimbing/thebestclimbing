@@ -9,7 +9,6 @@ const LINKS = [
   { href: "/board", label: "게시판" },
   { href: "/feed", label: "피드" },
   { href: "/gallery", label: "사진첩" },
-  { href: "/exercise/outdoor", label: "외벽 운동일지" },
   { href: "/exercise/members", label: "회원 운동일지" },
   { href: "/statistics/outdoor-ranking", label: "외벽랭크" },
   { href: "/statistics/member-completions", label: "회원별 루트 완등" },

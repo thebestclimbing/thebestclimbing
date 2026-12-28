@@ -118,6 +118,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
     round_trip_count: roundTrips,
     logged_at: input.loggedAt,
     completion_requested: completed,
+    ...(typeof input.memo === "string" ? { memo: input.memo.trim().slice(0, 500) || null } : {}),
   };
 
   // 수정은 아직 승인되지 않은 내 기록만. 반려된 기록을 다시 저장하면 재요청이 된다.
@@ -163,6 +164,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
     console.error("[saveLog] 기록은 저장됐지만 챌린지 판정에 실패:", e);
   }
   revalidatePath(t.path);
+  revalidatePath("/exercise/new");
   return { ok: true, result };
 }
 
@@ -206,6 +208,23 @@ export async function deleteLog(kind: LogKind, logId: string): Promise<ActionRes
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "인증된 완등 기록은 삭제할 수 없어요." };
   if (kind === "indoor") await revokeBrokenChallenges(admin, profileId).catch((e) => console.error("[deleteLog]", e));
+  revalidatePath(t.path);
+  return { ok: true };
+}
+
+/** 메모는 인증된 기록이라도 고칠 수 있다. */
+export async function updateMemo(kind: LogKind, logId: string, memo: string): Promise<ActionResult> {
+  const profileId = await requireUser();
+  if (!profileId) return { ok: false, error: "로그인이 필요합니다." };
+  const t = tableFor(kind);
+  const { data, error } = await createAdminClient()
+    .from(t.logs)
+    .update({ memo: String(memo ?? "").trim().slice(0, 500) || null })
+    .eq("id", logId)
+    .eq("profile_id", profileId)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "기록을 찾을 수 없습니다." };
   revalidatePath(t.path);
   return { ok: true };
 }

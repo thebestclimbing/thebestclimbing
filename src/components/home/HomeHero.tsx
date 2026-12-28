@@ -72,7 +72,7 @@ export function HomeHero({ me }: { me: HomeMe }) {
 
         {me.status !== "loading" && (
           <div className={`mt-4 hidden gap-3 md:flex ${summary ? "" : "md:mt-10"}`}>
-            <Link href="/attendance" className={`${BUTTON} w-[150px] bg-white text-[var(--primary)]`}>출석하기</Link>
+            <Link href={summary ? "/attendance?me=1" : "/attendance"} className={`${BUTTON} w-[150px] bg-white text-[var(--primary)]`}>출석하기</Link>
             {guest ? (
               <Link href="/login" className={`${primaryButton} w-[150px]`}>로그인</Link>
             ) : (

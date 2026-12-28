@@ -15,11 +15,13 @@ import { StampBadge } from "./StampBadge";
  * 기록 저장 후 이어지는 화면.
  * 완등: 모션 → 스탬프(실내만) → 받은 챌린지 / 미완등: 아깝다 → 받은 챌린지
  */
-export function LogResultFlow({ result, onClose, onRetry }: {
+export function LogResultFlow({ result, onClose, onRetry, homeLink = false }: {
   result: LogResult;
   onClose: () => void;
   /** 같은 코스로 다시 기록하기 */
   onRetry?: () => void;
+  /** 마지막 화면에 "홈으로"를 보여준다 */
+  homeLink?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const { route, stamp } = result;
@@ -27,6 +29,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
   const left = route.total - result.progress;
   const next = () => setStep((s) => s + 1);
 
+  const home = homeLink && result.achievements.length === 0 && <Link href="/" className={sceneButton("ghost")}>홈으로</Link>;
   const waiting = (
     <div className="rounded-2xl bg-[var(--primary-muted)] p-4 text-left">
       <p className="text-sm font-semibold text-[var(--chalk)]">완등 인증을 기다리는 중</p>
@@ -58,6 +61,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
             <button type="button" className={sceneButton()} onClick={stamp ? next : closeOrNext}>
               {stamp ? "스탬프 찍기" : "확인"}
             </button>
+            {!stamp && home}
           </>
         }
       >
@@ -81,6 +85,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
               {!hasAchievements && (
                 <Link href="/exercise/stamps" className={sceneButton("soft")} onClick={onClose}>스탬프 모아 보기</Link>
               )}
+              {home}
             </>
           }
         >
@@ -123,6 +128,7 @@ export function LogResultFlow({ result, onClose, onRetry }: {
                 <button type="button" className={sceneButton(onRetry ? "soft" : "primary")} onClick={onClose}>
                   {onRetry ? "다른 코스 기록하기" : "확인"}
                 </button>
+                {home}
               </>
             )}
           </>

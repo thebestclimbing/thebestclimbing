@@ -74,7 +74,7 @@ export default function Home() {
               <div className="flex flex-col gap-[26px] md:hidden">
                 {summary?.rank && <MyRankCard rank={summary.rank} />}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <Link href="/attendance" className={softButton}>출석하기</Link>
+                  <Link href={summary ? "/attendance?me=1" : "/attendance"} className={softButton}>출석하기</Link>
                   {me.status === "guest"
                     ? <Link href="/login" className={primaryButton}>로그인</Link>
                     : <Link href={newLogHref()} className={primaryButton}>기록하기</Link>}

@@ -251,6 +251,17 @@ export async function currentSeasonId(admin: Admin, type: RankType): Promise<str
   return data?.id ?? null;
 }
 
+/** 이번 시즌의 코스별 점수. 진행 중인 시즌이 없으면 비어 있다. */
+export async function seasonPoints(admin: Admin, type: RankType): Promise<Map<string, number>> {
+  const seasonId = await currentSeasonId(admin, type);
+  if (!seasonId) return new Map();
+  const { data } = await admin
+    .from(type === "indoor" ? "route_season_points" : "outdoor_route_season_points")
+    .select("route_id, rank_point")
+    .eq("season_id", seasonId);
+  return new Map((data ?? []).map((p) => [p.route_id as string, p.rank_point as number]));
+}
+
 /** 이번 시즌 센터랭크 점수 (승인된 완등, 코스당 1회) */
 export async function memberSeasonPoint(admin: Admin, profileId: string): Promise<number> {
   const seasonId = await currentSeasonId(admin, "indoor");
