@@ -136,6 +136,7 @@ export interface DailyReservation {
   guest_name: string;
   depositor_name: string;
   reserved_at: string;
+  guest_phone: string | null;
   guest_count: number;
   status: ReservationStatus;
   created_at: string;

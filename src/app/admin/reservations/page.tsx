@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTimeKST } from "@/lib/date";
+import { formatPhone } from "@/lib/format";
 import ReservationConfirmButton from "./ReservationConfirmButton";
 
 export default async function AdminReservationsPage() {
@@ -18,13 +19,13 @@ export default async function AdminReservationsPage() {
 
   const { data: pending, error } = await supabase
     .from("daily_reservations")
-    .select("id, guest_name, depositor_name, reserved_at, guest_count, status, created_at")
+    .select("id, guest_name, depositor_name, guest_phone, reserved_at, guest_count, status, created_at")
     .eq("status", "pending")
     .order("reserved_at", { ascending: true });
 
   const { data: confirmed } = await supabase
     .from("daily_reservations")
-    .select("id, guest_name, depositor_name, reserved_at, guest_count, status, created_at")
+    .select("id, guest_name, depositor_name, guest_phone, reserved_at, guest_count, status, created_at")
     .eq("status", "confirmed")
     .order("reserved_at", { ascending: false })
     .limit(20);
@@ -52,11 +53,12 @@ export default async function AdminReservationsPage() {
           예약중 ({pending?.length ?? 0})
         </h2>
         <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
-          <table className="w-full min-w-[400px] text-left text-sm">
+          <table className="w-full min-w-[520px] text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--border)]">
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">성명</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">입금자명</th>
+                <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">전화번호</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)] whitespace-nowrap">예약일시</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">인원</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">작업</th>
@@ -70,6 +72,7 @@ export default async function AdminReservationsPage() {
                 >
                   <td className="p-1.5 sm:p-2 text-[var(--chalk)]">{r.guest_name}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.depositor_name}</td>
+                  <td className="p-1.5 sm:p-2 whitespace-nowrap">{r.guest_phone ? <a href={`tel:${r.guest_phone}`} className="text-[var(--primary)] hover:underline">{formatPhone(r.guest_phone)}</a> : "-"}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">{formatDateTimeKST(r.reserved_at)}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.guest_count}명</td>
                   <td className="p-1.5 sm:p-2">
@@ -90,11 +93,12 @@ export default async function AdminReservationsPage() {
           예약완료 (최근 20건)
         </h2>
         <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden -mx-4 sm:mx-0">
-          <table className="w-full min-w-[360px] text-left text-sm">
+          <table className="w-full min-w-[480px] text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--border)]">
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">성명</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">입금자명</th>
+                <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">전화번호</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)] whitespace-nowrap">예약일시</th>
                 <th className="p-1.5 sm:p-2 font-medium text-[var(--chalk)]">인원</th>
               </tr>
@@ -107,6 +111,7 @@ export default async function AdminReservationsPage() {
                 >
                   <td className="p-1.5 sm:p-2 text-[var(--chalk)]">{r.guest_name}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.depositor_name}</td>
+                  <td className="p-1.5 sm:p-2 whitespace-nowrap">{r.guest_phone ? <a href={`tel:${r.guest_phone}`} className="text-[var(--primary)] hover:underline">{formatPhone(r.guest_phone)}</a> : "-"}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)] whitespace-nowrap">{formatDateTimeKST(r.reserved_at)}</td>
                   <td className="p-1.5 sm:p-2 text-[var(--chalk-muted)]">{r.guest_count}명</td>
                 </tr>

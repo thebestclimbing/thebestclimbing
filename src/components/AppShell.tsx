@@ -25,7 +25,7 @@ const TAB_PAGES = [
   "/", "/exercise", "/exercise/stamps", "/exercise/challenges", "/exercise/outdoor",
   "/statistics/ranking", "/statistics/outdoor-ranking", "/statistics/member-completions",
   "/statistics/route-holds", "/statistics/route-completions",
-  "/notice", "/board", "/gallery", "/member", "/reservation",
+  "/notice", "/board", "/gallery", "/member",
 ];
 
 /** 휴대폰 상단 제목. 탭 화면은 큰 제목, 하위 화면(up이 있는 것)은 뒤로가기와 제목을 보여준다. */
@@ -51,11 +51,12 @@ const TITLES: { match: RegExp; title: string; up?: string }[] = [
   { match: /^\/member\/title$/, title: "칭호 바꾸기", up: "/member" },
   { match: /^\/member\/register$/, title: "회원가입", up: "/login" },
   { match: /^\/reservation$/, title: "일일체험 예약", up: "/" },
+  { match: /^\/reservation\/guide$/, title: "이용 안내", up: "/reservation" },
   { match: /^\/attendance$/, title: "출석", up: "/" },
 ];
 
-/** 휴대폰 상단을 배경 그림 위에 직접 그리는 화면 */
-const OWN_HEADER = ["/", "/statistics/ranking", "/statistics/outdoor-ranking"];
+/** 휴대폰 공통 상단이 없는 화면 (배경 그림 위에 직접 그리거나, 시안에 상단이 없음) */
+const OWN_HEADER = ["/", "/statistics/ranking", "/statistics/outdoor-ranking", "/reservation/done"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
