@@ -294,6 +294,7 @@ export async function dropStaleScoreTitle(admin: Admin, profileId: string, tier:
 }
 
 const HOME_STAMPS = 6;
+const SUGGESTION_COUNT = 3;
 
 async function loadHomeRank(admin: Admin, profileId: string, routes: RouteInfo[], logs: MemberLog[]) {
   const pointByRoute = new Map<string, number>();
@@ -338,6 +339,9 @@ export async function getHomeSummary(admin: Admin, profileId: string): Promise<H
   const todo = routes
     .filter((r) => !r.archived_at && !stamps.has(r.id))
     .sort((a, b) => (best.get(b.id) ?? 0) - (best.get(a.id) ?? 0) || gradeRank(gradeOf(a)) - gradeRank(gradeOf(b)));
+  // 홈을 열 때마다 상위 후보 중 하나를 무작위로 권한다
+  const candidates = todo.slice(0, SUGGESTION_COUNT);
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
   const recent = [...stamps.values()]
     .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
     .slice(0, HOME_STAMPS)
@@ -362,7 +366,7 @@ export async function getHomeSummary(admin: Admin, profileId: string): Promise<H
     total: routes.length,
     stamps: [...recent, ...todo.slice(0, HOME_STAMPS - recent.length).map((r) => toStamp(r, 0, false))],
     challenges,
-    suggestion: todo[0] ? { id: todo[0].id, name: todo[0].name, grade: gradeOf(todo[0]) } : null,
+    suggestion: pick ? { id: pick.id, name: pick.name, grade: gradeOf(pick) } : null,
     rank,
   };
 }
