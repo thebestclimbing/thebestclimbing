@@ -1,6 +1,12 @@
 "use client";
 
-/** 진행한 홀드/클립: − 숫자 + 와 "끝까지 갔어요". 숫자는 눌러서 직접 입력할 수도 있다. */
+/** 서버(saveLog)가 받는 최댓값 */
+const MAX = 9999;
+
+/**
+ * 진행한 홀드/클립: − 숫자 + 와 "끝까지 갔어요". 숫자는 눌러서 직접 입력할 수도 있다.
+ * 코스를 이어서 여러 번 돌기도 하므로 코스 전체 개수를 넘겨 적을 수 있다.
+ */
 export function ProgressField({ value, onChange, total, unit }: {
   value: number;
   onChange: (value: number) => void;
@@ -8,7 +14,7 @@ export function ProgressField({ value, onChange, total, unit }: {
   total: number | null;
   unit: string;
 }) {
-  const set = (n: number) => onChange(Math.max(0, Math.min(total ?? 0, n)));
+  const set = (n: number) => onChange(Math.max(0, Math.min(MAX, n)));
   const b = "flex h-14 w-[46px] shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-muted)] text-[20px] font-semibold text-[var(--primary)] disabled:opacity-50";
   const off = total == null;
   return (
@@ -22,7 +28,7 @@ export function ProgressField({ value, onChange, total, unit }: {
         value={value}
         onFocus={(e) => e.target.select()}
         onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")) || 0)}
-        className="h-14 w-14 rounded-xl bg-transparent text-center font-display text-[26px] text-[var(--chalk)] outline-none focus:bg-[var(--surface-muted)]"
+        className="h-14 w-16 rounded-xl bg-transparent text-center font-display text-[26px] text-[var(--chalk)] outline-none focus:bg-[var(--surface-muted)]"
       />
       <button type="button" className={b} disabled={off} onClick={() => set(value + 1)} aria-label={`${unit} 하나 더하기`}>+</button>
       <button type="button" disabled={off} aria-pressed={!off && value >= total} onClick={() => set(total ?? 0)}
