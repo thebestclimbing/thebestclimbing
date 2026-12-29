@@ -6,7 +6,8 @@ import { StampIcon } from "@/components/gamification/StampBadge";
 import { card } from "@/components/ui/kit";
 import { loadClimbLogs } from "@/lib/climb-logs";
 import { getMemberBadges, type Admin } from "@/lib/gamification/server";
-import { getRanking, loadSeasonPoints, loadSeasons, pickSeason } from "@/lib/rankings";
+import { getRanking, isStackedSeason, loadSeasonPoints, loadSeasons, pickSeason } from "@/lib/rankings";
+import { scoreByRoute } from "@/lib/season-score";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -39,18 +40,21 @@ export default async function MemberProfilePage({ params, searchParams }: {
   if (!profile) notFound();
 
   const season = pickSeason(await loadSeasons(admin, type), query.season);
-  const [ranking, points, logs, badges, challenges] = await Promise.all([
+  const [ranking, points, stacked, logs, badges, challenges] = await Promise.all([
     season ? getRanking(admin, type, season.id) : [],
     season ? loadSeasonPoints(admin, type, season.id) : new Map<string, number>(),
+    season ? isStackedSeason(admin, season.id) : false,
     season ? loadClimbLogs(admin, type, id, season.id) : [],
     getMemberBadges(admin, [id]),
     loadBadges(admin, id, profile.allow_tease !== false),
   ]);
   const mine = ranking.find((r) => r.id === id);
   const ranked = !!mine && (mine.point > 0 || mine.count > 0);
-  // 순위와 같은 기준: 이번 시즌에 승인된 완등, 코스당 한 번
-  const routes = [...new Map(logs.filter((l) => l.status === "approved").map((l) => [l.routeId, l])).values()]
-    .map((l) => ({ ...l, point: points.get(l.routeId) ?? null }))
+  // 순위와 같은 기준: 이번 시즌에 승인된 완등
+  const approved = logs.filter((l) => l.status === "approved");
+  const scores = scoreByRoute(approved, points, stacked);
+  const routes = [...new Map(approved.map((l) => [l.routeId, l])).values()]
+    .map((l) => ({ ...l, times: approved.filter((a) => a.routeId === l.routeId).length, point: points.has(l.routeId) ? scores.get(l.routeId)! : null }))
     .sort((a, b) => (b.point ?? -1) - (a.point ?? -1) || a.name.localeCompare(b.name, "ko"));
   const badge = badges[id];
 
@@ -96,9 +100,9 @@ export default async function MemberProfilePage({ params, searchParams }: {
                   {type === "indoor" && <StampIcon name={r.name} stampKey={r.stampKey} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">{r.name}</span>
-                    <span className="mt-0.5 block text-[13px] text-[var(--chalk-muted)]">{r.grade}</span>
+                    <span className="mt-0.5 block text-[13px] text-[var(--chalk-muted)]">{r.grade}{stacked && r.times > 1 && ` · ${r.times}번 완등`}</span>
                   </span>
-                  {r.point != null && <span className="shrink-0 text-[15px] font-semibold text-[var(--chalk)]">{r.point}점</span>}
+                  {r.point != null && <span className="shrink-0 text-[15px] font-semibold text-[var(--chalk)]">{r.point.toLocaleString()}점</span>}
                 </li>
               ))}
             </ul>

@@ -80,7 +80,7 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
     if (progress < 1) return setError(`몇 번째 ${unit}까지 갔는지 알려 주세요.`);
     setError("");
     setSaving(true);
-    const res = await saveLog(kind, { routeId: route.id, progress, attempts, roundTrips, loggedAt, memo })
+    const res = await saveLog(kind, { routeId: route.id, progress, attempts, loggedAt, memo })
       .catch(() => ({ ok: false as const, error: "연결이 끊겼어요. 기록이 저장됐는지 일지에서 확인해 주세요." }));
     setSaving(false);
     if (!res.ok) return setError(res.error);

@@ -2,12 +2,13 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getTodayISOKST } from "@/lib/date";
 import { rankBy } from "@/lib/rank-order";
+import { scoreByRoute, totalScore, type ApprovedClimb } from "@/lib/season-score";
 import { SEASON_HALF_LABELS } from "@/types/database";
 import type { RankSeason, RankType } from "@/types/database";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-/** 이번 시즌에 승인된 완등만 센다. 같은 코스는 한 번만 */
+/** 이번 시즌에 승인된 완등만 센다. count는 서로 다른 코스 수 */
 export type RankEntry = { id: string; name: string; point: number; count: number; rank: number };
 
 const SOURCE = {
@@ -23,26 +24,34 @@ export async function loadSeasonPoints(admin: Admin, type: RankType, seasonId: s
   return new Map(rows.map((r) => [r.route_id, r.rank_point]));
 }
 
+/** 승인된 완등마다 점수를 쌓는 시즌인지 */
+export async function isStackedSeason(admin: Admin, seasonId: string): Promise<boolean> {
+  const { data, error } = await admin.from("rank_seasons").select("stack_points").eq("id", seasonId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.stack_points === true;
+}
+
 /** 전체 회원의 시즌 순위. 기록이 없는 회원은 0점으로 맨 뒤에 있다. */
 export async function getRanking(admin: Admin, type: RankType, seasonId: string): Promise<RankEntry[]> {
   const { logs: table, route } = SOURCE[type];
-  const [profiles, logs, points] = await Promise.all([
+  const [profiles, logs, points, stacked] = await Promise.all([
     fetchAll<{ id: string; name: string | null }>((a, b) => admin.from("profiles").select("id, name").order("name").order("id").range(a, b)),
-    fetchAll<{ profile_id: string; route: string }>((a, b) =>
-      admin.from(table).select(`profile_id, route:${route}`).eq("is_completed", true).eq("season_id", seasonId).order("id").range(a, b)
+    fetchAll<{ profile_id: string; route: string; round_trip_count: number }>((a, b) =>
+      admin.from(table).select(`profile_id, round_trip_count, route:${route}`).eq("is_completed", true).eq("season_id", seasonId).order("id").range(a, b)
     ),
     loadSeasonPoints(admin, type, seasonId),
+    isStackedSeason(admin, seasonId),
   ]);
-  const done = new Map<string, Set<string>>();
-  for (const l of logs) done.set(l.profile_id, (done.get(l.profile_id) ?? new Set()).add(l.route));
+  const climbs = new Map<string, ApprovedClimb[]>();
+  for (const l of logs) climbs.set(l.profile_id, [...(climbs.get(l.profile_id) ?? []), { routeId: l.route, roundTrips: l.round_trip_count }]);
 
   const rows = profiles.map((p) => {
-    const routes = [...(done.get(p.id) ?? [])];
+    const scores = scoreByRoute(climbs.get(p.id) ?? [], points, stacked);
     return {
       id: p.id,
       name: p.name ?? "(알 수 없음)",
-      point: routes.reduce((sum, r) => sum + (points.get(r) ?? 0), 0),
-      count: routes.length,
+      point: totalScore(scores),
+      count: scores.size,
     };
   });
   return rankBy(rows, "point");

@@ -22,12 +22,14 @@ function toggled(set: Set<string>, id: string) {
 }
 
 /** 시즌에 넣을 문제를 고르고, 넣은 문제의 점수를 정한다. */
-export default function SeasonRoutes({ table, seasonId, available, inSeason, searchHint }: {
+export default function SeasonRoutes({ table, seasonId, available, inSeason, computed = false, searchHint }: {
   table: Table;
   seasonId: string;
   available: SeasonRoute[];
   /** id는 시즌 점수 행의 id */
   inSeason: SeasonRoute[];
+  /** 점수가 계산식으로 정해져 직접 고칠 수 없는 시즌 */
+  computed?: boolean;
   searchHint: string;
 }) {
   const router = useRouter();
@@ -70,7 +72,7 @@ export default function SeasonRoutes({ table, seasonId, available, inSeason, sea
           {outside.map((r) => (
             <li key={r.id}>
               <label className="flex min-h-[48px] cursor-pointer items-center gap-3 py-2 text-[14px] text-[var(--chalk)]">
-                <input type="checkbox" checked={toAdd.has(r.id)} onChange={() => setToAdd(toggled(toAdd, r.id))} className={checkbox} />{r.label}
+                <input type="checkbox" checked={toAdd.has(r.id)} onChange={() => setToAdd(toggled(toAdd, r.id))} className={checkbox} /><span className="min-w-0 flex-1">{r.label}</span>{computed && <span className="shrink-0 text-[var(--chalk-muted)]">{r.rankPoint}점</span>}
               </label>
             </li>
           ))}
@@ -83,7 +85,7 @@ export default function SeasonRoutes({ table, seasonId, available, inSeason, sea
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-[14px] text-[var(--chalk)]">
                 <input type="checkbox" checked={toRemove.has(r.id)} onChange={() => setToRemove(toggled(toRemove, r.id))} className={checkbox} /><span className="min-w-0">{r.label}</span>
               </label>
-              <Score table={table} route={r} />
+              {computed ? <span className="shrink-0 text-[14px] font-semibold text-[var(--chalk)]">{r.rankPoint}점</span> : <Score table={table} route={r} />}
             </li>
           ))}
         </Panel>

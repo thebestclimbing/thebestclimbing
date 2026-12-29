@@ -45,7 +45,7 @@ export default async function LogDetail({ kind, id }: { kind: LogKind; id: strin
             <dd className={`text-[13px] font-medium ${countsAsStamp(log.status) ? "text-[var(--primary)]" : "text-[var(--chalk-muted)]"}`}>{canRequest ? "요청 전" : STATUS[unasked ? "repeat" : log.status]}</dd>
           </div>
         </dl>
-        {mine && log.status === "rejected" && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">기록을 고쳐 저장하면 인증을 다시 요청할 수 있어요.</p>}
+        {mine && log.status === "rejected" && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">{log.stacked ? "끝까지 간 기록으로 고쳐 저장하면 인증을 다시 요청해요." : "기록을 고쳐 저장하면 인증을 다시 요청할 수 있어요."}</p>}
       </section>
       <div>
         {log.memo && (

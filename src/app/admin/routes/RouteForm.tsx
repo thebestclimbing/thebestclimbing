@@ -9,7 +9,9 @@ import { button, card, field, fieldLabel, Select } from "@/components/ui/kit";
 import { MOTIONS, routeMotion, STAMP_NAMES, stampArt } from "@/lib/gamification/art";
 import { createClient } from "@/lib/supabase/client";
 import { GRADE_DETAILS, GRADE_VALUES, WALL_TYPE_LABELS } from "@/types/database";
+import { formulaPoint } from "@/lib/season-score";
 import { AdminFrame } from "../AdminFrame";
+import type { FormulaSeason } from "./formula-seasons";
 
 export type RouteInitial = {
   id: string;
@@ -18,7 +20,6 @@ export type RouteInitial = {
   grade_detail: string;
   name: string;
   hold_count: number;
-  rank_point: number | null;
   motion_key: string | null;
   stamp_key: string | null;
 };
@@ -26,13 +27,12 @@ export type RouteInitial = {
 const GRADES = GRADE_VALUES.flatMap((value) => GRADE_DETAILS.map((detail) => ({ value, detail, label: `${value}${detail}` })));
 
 /** 코스 등록과 수정. 모션과 스탬프를 비워 두면 코스 이름이 같은 그림을 자동으로 쓴다. */
-export default function RouteForm({ route }: { route?: RouteInitial }) {
+export default function RouteForm({ route, seasons }: { route?: RouteInitial; seasons: FormulaSeason[] }) {
   const router = useRouter();
   const [name, setName] = useState(route?.name ?? "");
   const [wall, setWall] = useState(route?.wall_type ?? "vertical");
   const [grade, setGrade] = useState(route ? `${route.grade_value}${route.grade_detail}` : "10a");
   const [holds, setHolds] = useState(route ? String(route.hold_count) : "");
-  const [point, setPoint] = useState(route?.rank_point != null ? String(route.rank_point) : "");
   const [motionKey, setMotionKey] = useState(route?.motion_key ?? "");
   const [stampKey, setStampKey] = useState(route?.stamp_key ?? "");
   const [busy, setBusy] = useState(false);
@@ -40,19 +40,20 @@ export default function RouteForm({ route }: { route?: RouteInitial }) {
 
   const title = route ? "코스 수정" : "코스 등록";
   const motion = routeMotion(motionKey, name);
+  const chosen = GRADES.find((g) => g.label === grade);
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, "").slice(0, 4));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const picked = GRADES.find((g) => g.label === grade);
+    const picked = chosen;
     const problem = !name.trim() ? "코스 이름을 입력해 주세요." : !picked ? "난이도를 골라 주세요." : Number(holds) < 1 ? "홀드 수를 입력해 주세요." : "";
     setError(problem);
     if (problem || !picked) return;
     setBusy(true);
     const values = {
       name: name.trim(), wall_type: wall, grade_value: picked.value, grade_detail: picked.detail, hold_count: Number(holds),
-      rank_point: point === "" ? null : Number(point), motion_key: motionKey || null, stamp_key: stampKey || null,
+      motion_key: motionKey || null, stamp_key: stampKey || null,
     };
     const table = createClient().from("routes");
     // RLS로 막히면 오류 없이 0건이 되므로 저장된 행을 돌려받아 확인한다
@@ -86,13 +87,30 @@ export default function RouteForm({ route }: { route?: RouteInitial }) {
             <Select value={wall} onChange={(e) => setWall(e.target.value)}>{Object.entries(WALL_TYPE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select>
           </label>
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
           <label className="block min-w-0"><span className={fieldLabel}>난이도</span>
             <Select value={grade} onChange={(e) => setGrade(e.target.value)}>{GRADES.map((g) => <option key={g.label}>{g.label}</option>)}</Select>
           </label>
           <label className="block min-w-0"><span className={fieldLabel}>홀드 수</span><input inputMode="numeric" value={holds} onChange={digits(setHolds)} className={field} /></label>
-          <label className="block min-w-0"><span className={fieldLabel}>점수</span><input inputMode="numeric" value={point} onChange={digits(setPoint)} placeholder="선택" className={field} /></label>
         </div>
+        <section className={`${card} px-[18px] py-4 md:px-[22px]`} aria-live="polite">
+          <h2 className="text-[15px] font-semibold text-[var(--chalk)]">점수</h2>
+          {seasons.length === 0 ? <p className="mt-1.5 text-[13px] text-[var(--chalk-muted)]">점수는 관리자 → 시즌에서 정해요.</p> : (
+            <>
+              {seasons.map((s) => {
+                const base = s.formula.base[chosen?.value ?? ""] ?? 0;
+                const total = chosen ? formulaPoint(s.formula, chosen.value, chosen.detail, Number(holds)) : 0;
+                return (
+                  <p key={s.id} className="mt-2 flex items-center justify-between gap-3 text-[14px] text-[var(--chalk)]">
+                    <span>{s.label}</span>
+                    <span>{Number(holds) > 0 ? <><span className="text-[13px] text-[var(--chalk-muted)]">{holds} + {base} + {total - base - Number(holds)} = </span><b className="font-semibold">{total}점</b></> : "홀드 수를 입력해 주세요"}</span>
+                  </p>
+                );
+              })}
+              <p className="mt-2 text-[13px] text-[var(--chalk-muted)]">시즌에 넣은 코스만 랭킹에 반영돼요.</p>
+            </>
+          )}
+        </section>
         <section className={`${card} p-[18px] md:p-[22px]`}>
           <h2 className="mb-3 text-[18px] font-semibold text-[var(--chalk)]">코스와 모션 연결</h2>
           <div className="grid grid-cols-2 gap-2.5">

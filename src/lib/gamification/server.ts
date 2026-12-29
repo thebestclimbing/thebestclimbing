@@ -16,7 +16,8 @@ import {
   type EvalContext,
   type EvalLog,
 } from "./evaluate";
-import { getRanking, loadSeasonPoints, type RankEntry } from "@/lib/rankings";
+import { getRanking, isStackedSeason, loadSeasonPoints, type RankEntry } from "@/lib/rankings";
+import { scoreByRoute, totalScore } from "@/lib/season-score";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { rankHint } from "./rank-hint";
 import type { ChallengeState, ChallengeView, HomeRank, HomeStamp, HomeSummary, MemberBadge } from "./types";
@@ -39,7 +40,7 @@ export type RouteInfo = {
 
 const ROUTE_COLUMNS = "id, name, wall_type, grade_value, grade_detail, hold_count, stamp_key, motion_key, archived_at";
 
-export type MemberLog = EvalLog & { seasonId: string | null };
+export type MemberLog = EvalLog & { seasonId: string | null; stacked: boolean };
 
 export async function loadRoutes(admin: Admin): Promise<RouteInfo[]> {
   return fetchAll<RouteInfo>((a, b) => admin.from("routes").select(ROUTE_COLUMNS).order("id").range(a, b));
@@ -51,11 +52,12 @@ export async function loadMemberLogs(admin: Admin, profileId: string, routes: Ro
   type Row = {
     id: string; route_id: string; season_id: string | null; progress_hold_count: number; attempt_count: number;
     is_completed: boolean; completion_requested: boolean; rejected_at: string | null; logged_at: string; created_at: string;
+    season: { stack_points: boolean } | null;
   };
   const rows = await fetchAll<Row>((a, b) =>
     admin
       .from("exercise_logs")
-      .select("id, route_id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, created_at")
+      .select("id, route_id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, created_at, season:rank_seasons(stack_points)")
       .eq("profile_id", profileId)
       .order("id")
       .range(a, b)
@@ -68,6 +70,7 @@ export async function loadMemberLogs(admin: Admin, profileId: string, routes: Ro
       id: row.id,
       routeId: route.id,
       seasonId: row.season_id,
+      stacked: row.season?.stack_points === true,
       wallType: route.wall_type,
       grade: gradeOf(route),
       holdCount: route.hold_count,
@@ -254,16 +257,18 @@ export async function seasonPoints(admin: Admin, type: RankType): Promise<Map<st
   return loadSeasonPoints(admin, type, seasonId);
 }
 
-/** 이번 시즌 센터랭크 점수 (승인된 완등, 코스당 1회) */
+/** 이번 시즌 센터랭크 점수 (순위와 같은 기준) */
 export async function memberSeasonPoint(admin: Admin, profileId: string): Promise<number> {
   const seasonId = await currentSeasonId(admin, "indoor");
   if (!seasonId) return 0;
-  const [{ data: logs }, { data: points }] = await Promise.all([
-    admin.from("exercise_logs").select("route_id").eq("profile_id", profileId).eq("season_id", seasonId).eq("is_completed", true),
-    admin.from("route_season_points").select("route_id, rank_point").eq("season_id", seasonId),
+  const [logs, points, stacked] = await Promise.all([
+    fetchAll<{ route_id: string; round_trip_count: number }>((a, b) =>
+      admin.from("exercise_logs").select("route_id, round_trip_count").eq("profile_id", profileId).eq("season_id", seasonId).eq("is_completed", true).order("id").range(a, b)
+    ),
+    loadSeasonPoints(admin, "indoor", seasonId),
+    isStackedSeason(admin, seasonId),
   ]);
-  const done = new Set((logs ?? []).map((l) => l.route_id as string));
-  return (points ?? []).reduce((sum, p) => sum + (done.has(p.route_id as string) ? (p.rank_point as number) : 0), 0);
+  return totalScore(scoreByRoute(logs.map((l) => ({ routeId: l.route_id, roundTrips: l.round_trip_count })), points, stacked));
 }
 
 type BadgeRow = {
@@ -311,8 +316,8 @@ export async function loadHomeRank(admin: Admin, profileId: string, routes: Rout
 
   const mine = ranking.find((r) => r.id === profileId);
   if (!mine) return { rank: null, pointByRoute };
-  // 이번 시즌에 이미 완등했거나 인증을 기다리는 코스는 다시 깨도 점수가 오르지 않는다
-  const done = new Set(logs.filter((l) => l.seasonId === seasonId && countsAsStamp(l.status)).map((l) => l.routeId));
+  // 점수를 쌓지 않는 시즌에는 이미 완등했거나 인증을 기다리는 코스를 다시 깨도 점수가 오르지 않는다
+  const done = new Set(logs.filter((l) => l.seasonId === seasonId && !l.stacked && countsAsStamp(l.status)).map((l) => l.routeId));
   const open = routes
     .filter((r) => !r.archived_at && !done.has(r.id) && pointByRoute.has(r.id))
     .map((r) => ({ name: r.name, point: pointByRoute.get(r.id)! }));

@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { seasonCertifiedAt } from "@/lib/climb-logs";
+import { roundTripsOf } from "@/lib/exercise-holds";
+import { climbPoint } from "@/lib/season-score";
+import { isStackedSeason } from "@/lib/rankings";
 import { collectStamps, isFullClimb } from "@/lib/gamification/evaluate";
 import { gradeOf, requestResync, revokeBrokenChallenges, syncChallenges, visibleRoutes, type Admin, type RouteInfo } from "@/lib/gamification/server";
 import type { LogKind, LogResult, SaveLogInput, SaveLogResponse } from "@/lib/gamification/types";
@@ -62,7 +65,23 @@ async function loadRoute(admin: Admin, kind: LogKind, routeId: string): Promise<
   };
 }
 
-/** 인증되면 받을 이번 시즌 점수. 시즌에 없는 코스면 null */
+/** 이 날짜에 새로 남긴 기록이 점수가 쌓이는 시즌에 들어가는지 (DB의 set_exercise_log_season_id와 같은 기준) */
+async function isStackedDate(admin: Admin, kind: LogKind, date: string): Promise<boolean> {
+  const [year, month] = date.split("-").map(Number);
+  const { data, error } = await admin
+    .from("rank_seasons")
+    .select("stack_points")
+    .eq("rank_type", kind)
+    .eq("year", year)
+    .lte("start_month", month)
+    .gte("end_month", month)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.stack_points === true;
+}
+
+/** 시즌의 코스 점수. 시즌에 없는 코스면 null */
 async function routePoint(admin: Admin, kind: LogKind, routeId: string, seasonId: string): Promise<number | null> {
   const { data } = await admin
     .from(kind === "outdoor" ? "outdoor_route_season_points" : "route_season_points")
@@ -74,7 +93,8 @@ async function routePoint(admin: Admin, kind: LogKind, routeId: string, seasonId
 }
 
 /**
- * 운동일지 저장(새 기록/수정). 완등 인증은 회원이 requestCompletion으로 따로 요청한다.
+ * 운동일지 저장(새 기록/수정). 점수가 쌓이는 시즌(2027년부터)은 끝까지 간 기록마다 완등 인증을 바로 요청하고,
+ * 그 전 시즌은 회원이 requestCompletion으로 따로 요청한다.
  * 기록 저장이 끝난 뒤의 챌린지 판정이 실패해도 저장은 유지된다.
  */
 export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveLogResponse> {
@@ -99,14 +119,20 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
   const { route } = loaded;
 
   const progress = clampInt(input.progress, 0);
-  const roundTrips = clampInt(input.roundTrips, 0);
   const completed = isFullClimb(progress, route.total);
-  // 이미 인증을 기다리던 기록은 같은 코스의 완등으로 남아 있는 동안 요청을 유지한다
-  let requested = false;
-  if (input.logId && completed) {
+  let previous: Record<string, unknown> | null = null;
+  if (input.logId) {
     const { data } = await admin.from(t.logs).select("*").eq("id", input.logId).eq("profile_id", profileId).maybeSingle();
-    requested = data?.completion_requested === true && data[t.routeId] === route.id;
+    if (!data) return { ok: false, error: "기록을 찾을 수 없습니다." };
+    previous = data;
   }
+  // 시즌은 처음 저장할 때 운동일로 정해지고, 수정해도 바뀌지 않는다
+  const stacked = previous ? await isStackedSeason(admin, String(previous.season_id)) : await isStackedDate(admin, kind, input.loggedAt);
+  // 예전 시즌: 이미 인증을 기다리던 기록은 같은 코스의 완등으로 남아 있는 동안 요청을 유지한다
+  const sameRoute = previous?.[t.routeId] === route.id;
+  const requested = completed && (stacked || (sameRoute && previous?.completion_requested === true));
+  // 점수에 곱하는 값이라 화면에서 받지 않고 직접 계산한다. 코스와 개수가 그대로면 예전에 직접 적은 횟수를 지킨다
+  const roundTrips = sameRoute && previous?.[t.progress] === progress ? Number(previous.round_trip_count) : roundTripsOf(progress, route.total);
   const values = {
     [t.routeId]: route.id,
     [t.progress]: progress,
@@ -139,7 +165,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
     stamp: null, points: null, climberType: null, achievements: [],
   };
   try {
-    if (completed && (await seasonCertifiedAt(admin, kind, profileId, route.id, saved.season_id))) {
+    if (completed && !stacked && (await seasonCertifiedAt(admin, kind, profileId, route.id, saved.season_id))) {
       result.request = "certified";
       if (requested) await admin.from(t.logs).update({ completion_requested: false }).eq("id", saved.id).eq("is_completed", false);
     }
@@ -149,7 +175,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
       kind === "indoor" ? syncChallenges(admin, profileId) : null,
     ]);
     result.climberType = (profile?.climber_type as ClimberType | null) ?? null;
-    result.points = points;
+    result.points = points == null ? null : climbPoint(points, roundTrips, stacked);
     if (sync) {
       result.achievements = sync.gained;
       if (completed) {
@@ -171,7 +197,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
   return { ok: true, result };
 }
 
-/** 끝까지 채운 기록의 완등 인증을 요청한다. 같은 시즌에 이미 인증받은 코스는 요청할 필요가 없다. */
+/** 끝까지 채운 기록의 완등 인증을 요청한다. 점수가 쌓이지 않는 시즌은 이미 인증받은 코스를 다시 요청할 필요가 없다. */
 export async function requestCompletion(kind: LogKind, logId: string): Promise<ActionResult> {
   const profileId = await requireUser();
   if (!profileId) return { ok: false, error: "로그인이 필요합니다." };
@@ -184,7 +210,7 @@ export async function requestCompletion(kind: LogKind, logId: string): Promise<A
   if (!loaded || !isFullClimb(Number(log[t.progress]), loaded.route.total)) {
     return { ok: false, error: "끝까지 채운 기록만 인증을 요청할 수 있어요." };
   }
-  if (await seasonCertifiedAt(admin, kind, profileId, loaded.route.id, log.season_id as string | null)) {
+  if (!(await isStackedSeason(admin, String(log.season_id))) && await seasonCertifiedAt(admin, kind, profileId, loaded.route.id, log.season_id as string | null)) {
     return { ok: false, error: "이번 시즌에 이미 인증받은 코스예요." };
   }
   const { error } = await admin
