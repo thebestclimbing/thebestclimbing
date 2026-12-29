@@ -6,6 +6,7 @@ import { LogResultFlow } from "@/components/gamification/LogResultFlow";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { bigCount, button, card, field, fieldLabel, Stepper } from "@/components/ui/kit";
 import type { ClimbLog } from "@/lib/climb-logs";
+import { nextRoundTrips } from "@/lib/exercise-holds";
 import { isFullClimb } from "@/lib/gamification/evaluate";
 import type { LogKind, LogResult } from "@/lib/gamification/types";
 import { saveLog, updateMemo } from "./actions";
@@ -33,6 +34,21 @@ export default function LogEditForm({ kind, log, routes, today }: {
   const total = routes.find((r) => r.id === routeId)?.total ?? log.total;
   const unit = kind === "outdoor" ? "클립" : "홀드";
   const noun = kind === "outdoor" ? "문제" : "코스";
+
+  function changeProgress(n: number) {
+    setRoundTrips(nextRoundTrips(roundTrips, progress, n, total));
+    setProgress(n);
+  }
+
+  function changeRoute(id: string) {
+    const back = id === log.routeId;
+    changeProgress(0);
+    setRouteId(id);
+    if (back) {
+      setProgress(log.progress);
+      setRoundTrips(log.roundTrips);
+    }
+  }
 
   function leave() {
     router.back();
@@ -70,7 +86,7 @@ export default function LogEditForm({ kind, log, routes, today }: {
           <label className="mb-4 block">
             <span className={fieldLabel}>{noun}</span>
             <select value={routeId} className={field}
-              onChange={(e) => { setRouteId(e.target.value); setProgress(e.target.value === log.routeId ? log.progress : 0); }}>
+              onChange={(e) => changeRoute(e.target.value)}>
               {routes.map((r) => <option key={r.id} value={r.id}>{r.name} ({unit} {r.total})</option>)}
             </select>
           </label>
@@ -81,7 +97,7 @@ export default function LogEditForm({ kind, log, routes, today }: {
               <span className={bigCount}>{progress}/{total}</span>
             </div>
             <ProgressBar value={progress} max={total} label={`진행한 ${unit}`} />
-            <ProgressField value={progress} onChange={setProgress} total={total} unit={unit} />
+            <ProgressField value={progress} onChange={changeProgress} total={total} unit={unit} />
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <Stepper label={kind === "outdoor" ? "등반 횟수" : "도전 횟수"} value={attempts} onChange={setAttempts} min={1} />
               <Stepper label="왕복 횟수" value={roundTrips} onChange={setRoundTrips} />

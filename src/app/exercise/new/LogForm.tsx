@@ -7,6 +7,7 @@ import { LogResultFlow } from "@/components/gamification/LogResultFlow";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { StampIcon } from "@/components/gamification/StampBadge";
 import { button, card, chip, field, fieldLabel, Segmented, Stepper } from "@/components/ui/kit";
+import { nextRoundTrips } from "@/lib/exercise-holds";
 import type { LogKind, LogResult } from "@/lib/gamification/types";
 import { saveLog } from "../actions";
 import { DateField } from "../DateField";
@@ -56,8 +57,13 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
   const noun = kind === "outdoor" ? "문제" : "코스";
   const recentRoutes = recent[kind].flatMap((id) => list.find((r) => r.id === id) ?? []);
 
+  function changeProgress(n: number) {
+    if (route) setRoundTrips(nextRoundTrips(roundTrips, progress, n, route.total));
+    setProgress(n);
+  }
+
   function choose(id: string) {
-    if (id !== routeId) setProgress(0);
+    if (id !== routeId) changeProgress(0);
     setRouteId(id);
     setPicking(false);
     setError("");
@@ -132,7 +138,7 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
           <span className="font-display text-[21px] leading-6 text-[var(--primary)]">{progress}/{route?.total ?? "-"}</span>
         </div>
         <ProgressBar value={progress} max={route?.total ?? 1} label={`진행한 ${unit}`} />
-        <ProgressField value={progress} onChange={setProgress} total={route?.total ?? null} unit={unit} />
+        <ProgressField value={progress} onChange={changeProgress} total={route?.total ?? null} unit={unit} />
         {route?.last != null && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">지난번에는 {route.last}번째 {unit}까지 갔어요.</p>}
         <div className="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3">
           <Stepper label={kind === "outdoor" ? "등반 횟수" : "도전 횟수"} value={attempts} onChange={setAttempts} min={1} />

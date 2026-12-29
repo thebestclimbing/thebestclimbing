@@ -68,7 +68,7 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
       .limit(500),
     supabase
       .from("exercise_logs")
-      .select("progress_hold_count, round_trip_count, logged_at")
+      .select("progress_hold_count, round_trip_count, logged_at, route:routes(hold_count)")
       .eq("profile_id", profileId)
       .gte("logged_at", earliestMonday)
       .lte("logged_at", statsRangeEnd),
@@ -94,10 +94,10 @@ export async function getMemberExerciseData(profileId: string): Promise<MemberEx
     } as MemberLogItem;
   });
 
-  type DateRangeLogRow = { progress_hold_count: number; round_trip_count: number; logged_at: string };
+  type DateRangeLogRow = { progress_hold_count: number; round_trip_count: number; logged_at: string; route: { hold_count: number } | { hold_count: number }[] | null };
   const dateRangeLogs = ((dateRangeLogsRes.data ?? []) as DateRangeLogRow[]).map((l) => ({
     logged_at: l.logged_at,
-    effectiveHolds: effectiveProgressCount(l.progress_hold_count, l.round_trip_count),
+    effectiveHolds: effectiveProgressCount(l.progress_hold_count, l.round_trip_count, (Array.isArray(l.route) ? l.route[0] : l.route)?.hold_count ?? 0),
   }));
   const monthLogs = dateRangeLogs.filter((l) => l.logged_at >= monthStart && l.logged_at <= monthEnd);
   const totalHolds = monthLogs.reduce((s, l) => s + l.effectiveHolds, 0);
