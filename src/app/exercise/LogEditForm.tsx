@@ -31,7 +31,7 @@ export default function LogEditForm({ kind, log, routes, today }: {
 
   const memoOnly = log.status === "approved";
   const total = routes.find((r) => r.id === routeId)?.total ?? log.total;
-  // 코스와 개수를 그대로 두면 예전에 직접 적은 왕복 횟수를 지킨다
+  // 저장할 값은 서버가 같은 방식으로 정한다. 코스와 개수를 그대로 두면 예전에 직접 적은 왕복 횟수를 지킨다
   const roundTrips = routeId === log.routeId && progress === log.progress ? log.roundTrips : roundTripsOf(progress, total);
   const unit = kind === "outdoor" ? "클립" : "홀드";
   const noun = kind === "outdoor" ? "문제" : "코스";
@@ -52,12 +52,12 @@ export default function LogEditForm({ kind, log, routes, today }: {
       setSaving(false);
       return res.ok ? leave() : setError(res.error);
     }
-    const res = await saveLog(kind, { logId: log.id, routeId, progress, attempts, roundTrips, loggedAt, memo }).catch(offline);
+    const res = await saveLog(kind, { logId: log.id, routeId, progress, attempts, loggedAt, memo }).catch(offline);
     setSaving(false);
     if (!res.ok) return setError(res.error);
     // 이미 완등이던 기록을 다듬은 것뿐이면 축하 화면을 또 띄우지 않는다. 인증 요청이 남았으면 띄운다
     const wasFull = routeId === log.routeId && isFullClimb(log.progress, log.total);
-    const news = (res.result.completed && (!wasFull || res.result.request === "needed")) || res.result.achievements.length > 0;
+    const news = (res.result.completed && (!wasFull || res.result.request === "needed" || log.status === "rejected")) || res.result.achievements.length > 0;
     if (news) setResult(res.result);
     else leave();
   }

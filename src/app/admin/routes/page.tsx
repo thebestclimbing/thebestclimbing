@@ -2,6 +2,8 @@ import Link from "next/link";
 import { StampIcon } from "@/components/gamification/StampBadge";
 import { button, card, EmptyNote, smallButton, Tag } from "@/components/ui/kit";
 import { requireAdminPage } from "@/lib/require-admin";
+import { seasonPoints } from "@/lib/gamification/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { WALL_TYPE_LABELS } from "@/types/database";
 import { AdminFrame, AdminTitle } from "../AdminFrame";
@@ -13,9 +15,11 @@ export default async function AdminRoutesPage() {
   const supabase = await createClient();
   const { data: routes, error } = await supabase
     .from("routes")
-    .select("id, wall_type, grade_value, grade_detail, name, hold_count, rank_point, stamp_key, archived_at")
+    .select("id, wall_type, grade_value, grade_detail, name, hold_count, stamp_key, archived_at")
     .order("name");
   if (error) throw error;
+  // 진행 중인 시즌의 점수
+  const points = await seasonPoints(createAdminClient(), "indoor");
 
   return (
     <AdminFrame current="routes">
@@ -28,7 +32,7 @@ export default async function AdminRoutesPage() {
               <div className="min-w-0 flex-1 basis-40">
                 <p className="flex items-center gap-2 text-[15px] font-semibold text-[var(--chalk)]"><span className="truncate">{r.name}</span>{r.archived_at && <Tag muted>보관됨</Tag>}</p>
                 <p className="text-[13px] text-[var(--chalk-muted)]">
-                  {WALL_TYPE_LABELS[r.wall_type as keyof typeof WALL_TYPE_LABELS] ?? r.wall_type} · {r.grade_value}{r.grade_detail} · {r.hold_count}홀드{r.rank_point != null && ` · ${r.rank_point}점`}
+                  {WALL_TYPE_LABELS[r.wall_type as keyof typeof WALL_TYPE_LABELS] ?? r.wall_type} · {r.grade_value}{r.grade_detail} · {r.hold_count}홀드{points.has(r.id) && ` · ${points.get(r.id)}점`}
                 </p>
               </div>
               <div className="flex flex-wrap items-start gap-2">

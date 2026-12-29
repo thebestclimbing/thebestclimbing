@@ -6,6 +6,7 @@ import { MemberAvatar, MemberTitle } from "@/components/gamification/MemberBadge
 import { ProgressBar } from "@/components/gamification/Scene";
 import { StampBadge } from "@/components/gamification/StampBadge";
 import { bigCount, button, card, Tag } from "@/components/ui/kit";
+import { isStacked, type SeasonRule } from "@/lib/climb-logs";
 import { formatMonthDay } from "@/lib/date";
 import { countsAsStamp, isFullClimb, logStatus, markRepeats } from "@/lib/gamification/evaluate";
 import { fetchAll, gradeOf, loadRoutes, seasonPoints } from "@/lib/gamification/server";
@@ -25,6 +26,7 @@ type Row = {
   rejected_at: string | null;
   logged_at: string;
   profile: { name: string } | { name: string }[] | null;
+  season: SeasonRule;
 };
 
 const box = `${card} p-[18px] md:p-[22px]`;
@@ -43,7 +45,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
     fetchAll<Row>((a, b) =>
       admin
         .from("exercise_logs")
-        .select("id, profile_id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, profile:profiles(name)")
+        .select("id, profile_id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, profile:profiles(name), season:rank_seasons(stack_points)")
         .eq("route_id", routeId)
         .order("logged_at", { ascending: false })
         .order("id")
@@ -55,7 +57,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
 
   const held = (r: Row) => Math.min(r.progress_hold_count, route.hold_count);
   const mine = markRepeats(
-    rows.filter((r) => r.profile_id === user.id).map((r) => ({ ...r, routeId, seasonId: r.season_id, loggedAt: r.logged_at, status: logStatus(r) })),
+    rows.filter((r) => r.profile_id === user.id).map((r) => ({ ...r, routeId, seasonId: r.season_id, stacked: isStacked(r.season), loggedAt: r.logged_at, status: logStatus(r) })),
     (r) => isFullClimb(r.progress_hold_count, route.hold_count)
   );
   const done = mine.some((r) => countsAsStamp(r.status));

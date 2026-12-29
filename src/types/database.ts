@@ -1,3 +1,5 @@
+import type { PointFormula } from "@/lib/season-score";
+
 /**
  * 베스트클라이밍 Supabase DB 타입 정의
  * 기획안 docs/기획안.md 기준
@@ -223,6 +225,10 @@ export interface RankSeason {
   half: SeasonHalf;
   start_month: number;
   end_month: number;
+  /** 승인된 완등마다 점수를 쌓는 시즌. false면 코스당 한 번 (2026년까지) */
+  stack_points: boolean;
+  /** 실내 코스 점수 계산식. null이면 시즌 점수를 직접 입력 */
+  point_formula: PointFormula | null;
   created_at: string;
   updated_at: string;
 }
@@ -295,7 +301,7 @@ export interface Database {
       notice_dispatches: { Row: NoticeDispatch; Insert: Omit<NoticeDispatch, "id" | "created_at">; Update: Partial<NoticeDispatch> };
       dispatch_passengers: { Row: DispatchPassenger; Insert: Omit<DispatchPassenger, "id" | "created_at">; Update: Partial<DispatchPassenger> };
       photo_album_posts: { Row: PhotoAlbumPost; Insert: Omit<PhotoAlbumPost, "id" | "created_at" | "updated_at">; Update: Partial<PhotoAlbumPost> };
-      rank_seasons: { Row: RankSeason; Insert: Omit<RankSeason, "id" | "created_at" | "updated_at">; Update: Partial<RankSeason> };
+      rank_seasons: { Row: RankSeason; Insert: Omit<RankSeason, "id" | "created_at" | "updated_at" | "stack_points" | "point_formula">; Update: Partial<RankSeason> };
       route_season_points: { Row: RouteSeasonPoint; Insert: Omit<RouteSeasonPoint, "id" | "created_at" | "updated_at">; Update: Partial<RouteSeasonPoint> };
       outdoor_route_season_points: { Row: OutdoorRouteSeasonPoint; Insert: Omit<OutdoorRouteSeasonPoint, "id" | "created_at" | "updated_at">; Update: Partial<OutdoorRouteSeasonPoint> };
     };

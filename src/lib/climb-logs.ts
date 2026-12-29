@@ -10,6 +10,8 @@ export type ClimbLog = {
   profileId: string;
   routeId: string;
   seasonId: string | null;
+  /** 완등마다 인증받고 점수가 쌓이는 시즌의 기록 */
+  stacked: boolean;
   name: string;
   wall: string;
   grade: string;
@@ -27,7 +29,7 @@ export type ClimbLog = {
 export const UNIT: Record<LogKind, string> = { indoor: "홀드", outdoor: "클립" };
 export const logPath = (kind: LogKind, id?: string) => `/exercise${kind === "outdoor" ? "/outdoor" : ""}${id ? `/${id}` : ""}`;
 
-const COMMON = "id, profile_id, season_id, attempt_count, is_completed, completion_requested, rejected_at, round_trip_count, logged_at, memo";
+const COMMON = "id, profile_id, season_id, attempt_count, is_completed, completion_requested, rejected_at, round_trip_count, logged_at, memo, season:rank_seasons(stack_points)";
 const SOURCE = {
   indoor: {
     table: "exercise_logs",
@@ -45,10 +47,15 @@ type RouteRow = {
   id: string; name?: string; outdoor_location?: string; hold_color?: string; wall_type: string;
   grade_value: string; grade_detail: string; total: number; stamp_key?: string | null;
 };
+/** 기록에 함께 읽어 온 시즌 규칙 */
+export type SeasonRule = { stack_points: boolean } | { stack_points: boolean }[] | null;
+export const isStacked = (season: SeasonRule) => (Array.isArray(season) ? season[0] : season)?.stack_points === true;
+
 type Row = {
   id: string; profile_id: string; season_id: string | null; attempt_count: number; is_completed: boolean; completion_requested: boolean;
   rejected_at: string | null; round_trip_count: number; logged_at: string; memo: string | null; progress: number;
   route: RouteRow | RouteRow[] | null;
+  season: SeasonRule;
 };
 
 export function outdoorRouteName(r: { outdoor_location?: string; hold_color?: string }): string {
@@ -65,6 +72,7 @@ function toLog(kind: LogKind, row: Row): ClimbLog[] {
     profileId: row.profile_id,
     routeId: route.id,
     seasonId: row.season_id,
+    stacked: isStacked(row.season),
     name: route.name ?? outdoorRouteName(route),
     wall: wall ?? route.wall_type,
     grade: gradeOf(route),
@@ -90,7 +98,7 @@ export async function loadClimbLogs(admin: Admin, kind: LogKind, profileId: stri
   return markRepeats(rows.flatMap((r) => toLog(kind, r)), (l) => isFullClimb(l.progress, l.total));
 }
 
-/** 이 시즌에 이미 완등 인증을 받은 코스면 처음 인증받은 기록의 운동일, 아니면 null. 받았으면 그 시즌에는 다시 요청할 필요가 없다. */
+/** 코스당 한 번만 인증하는 시즌용. 이 시즌에 이미 완등 인증을 받은 코스면 처음 인증받은 기록의 운동일, 아니면 null. 받았으면 그 시즌에는 다시 요청할 필요가 없다. */
 export async function seasonCertifiedAt(admin: Admin, kind: LogKind, profileId: string, routeId: string, seasonId: string | null): Promise<string | null> {
   if (!seasonId) return null;
   const { table, routeId: column } = SOURCE[kind];
@@ -117,6 +125,6 @@ export async function loadClimbLog(admin: Admin, kind: LogKind, id: string, view
     const { data: viewer } = await admin.from("profiles").select("role").eq("id", viewerId).single();
     if (viewer?.role !== "admin") return null;
   }
-  const certifiedAt = await seasonCertifiedAt(admin, kind, log.profileId, log.routeId, log.seasonId);
+  const certifiedAt = log.stacked ? null : await seasonCertifiedAt(admin, kind, log.profileId, log.routeId, log.seasonId);
   return { ...log, certifiedAt, status: repeatStatus(log.status, isFullClimb(log.progress, log.total), log.loggedAt, certifiedAt) };
 }

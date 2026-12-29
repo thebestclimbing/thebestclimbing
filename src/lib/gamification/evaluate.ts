@@ -3,7 +3,7 @@
  * 원본은 언제나 운동일지이고, 스탬프는 따로 저장하지 않는다.
  */
 
-/** repeat: 같은 시즌에 이미 인증받은 코스를 다시 완등한 기록. 따로 인증받지 않아도 완등으로 센다. */
+/** repeat: 코스당 한 번만 인증하는 시즌(2026년까지)에 이미 인증받은 코스를 다시 완등한 기록. 따로 인증받지 않아도 완등으로 센다. */
 export type LogStatus = "none" | "pending" | "approved" | "rejected" | "repeat";
 
 export type EvalLog = {
@@ -75,15 +75,15 @@ export const isFullClimb = (progress: number, total: number) => total > 0 && pro
 export const repeatStatus = (status: LogStatus, full: boolean, loggedAt: string, certifiedAt: string | null | undefined): LogStatus =>
   status === "none" && full && certifiedAt && loggedAt >= certifiedAt ? "repeat" : status;
 
-/** 한 회원의 기록에서 이미 인증받은 코스의 재완등을 찾아 표시한다. */
-export function markRepeats<T extends { routeId: string; seasonId: string | null; loggedAt: string; status: LogStatus }>(
+/** 한 회원의 기록에서 이미 인증받은 코스의 재완등을 찾아 표시한다. 완등마다 인증하는 시즌(stacked)은 건너뛴다. */
+export function markRepeats<T extends { routeId: string; seasonId: string | null; loggedAt: string; status: LogStatus; stacked?: boolean }>(
   logs: T[],
   isFull: (log: T) => boolean
 ): T[] {
   const key = (l: T) => `${l.routeId}__${l.seasonId}`;
   const certified = new Map<string, string>();
   for (const l of logs) {
-    if (l.status !== "approved" || !l.seasonId) continue;
+    if (l.status !== "approved" || !l.seasonId || l.stacked) continue;
     const prev = certified.get(key(l));
     if (!prev || l.loggedAt < prev) certified.set(key(l), l.loggedAt);
   }
