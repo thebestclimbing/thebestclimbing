@@ -1,7 +1,7 @@
 // 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, parseCondition, scoreTier } from "./evaluate.ts";
+import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreTier } from "./evaluate.ts";
 
 let seq = 0;
 const log = (o = {}) => {
@@ -30,6 +30,23 @@ test("완등 판정: 홀드 수가 0인 코스는 완등이 아니다", () => {
   assert.equal(isFullClimb(50, 50), true);
   assert.equal(isFullClimb(49, 50), false);
   assert.equal(isFullClimb(0, 0), false);
+});
+
+test("재완등: 같은 시즌에 인증받은 날부터의 완등만 인증 없이 센다", () => {
+  const mark = (logs) => markRepeats(logs, (l) => isFullClimb(l.progress, l.holdCount)).map((l) => l.status);
+  const cert = log({ seasonId: "s1", loggedAt: "2026-12-05" });
+  const none = (o) => log({ seasonId: "s1", status: "none", loggedAt: "2026-12-10", ...o });
+  assert.deepEqual(
+    mark([cert, none({}), none({ progress: 200 }), none({ progress: 49 }), none({ loggedAt: "2026-12-01" }), none({ seasonId: "s2" }), none({ routeId: "r2" }), none({ status: "rejected" })]),
+    ["approved", "repeat", "repeat", "none", "none", "none", "none", "rejected"]
+  );
+  assert.deepEqual(mark([log({ seasonId: null }), none({ seasonId: null })]), ["approved", "none"]);
+  assert.equal(collectStamps(markRepeats([cert, none({})], () => true)).get("r1").count, 2);
+});
+
+test("재완등은 끈기 챌린지의 첫 완등으로 보지 않는다", () => {
+  const logs = [log({ status: "repeat", attempts: 1 }), log({ status: "approved", attempts: 9 })];
+  assert.equal(run({ type: "persistent", attempts: 10 }, logs).achieved, true);
 });
 
 test("난이도 순서", () => {

@@ -4,13 +4,13 @@ import { ProgressBar } from "@/components/gamification/Scene";
 import { bigCount, button, card } from "@/components/ui/kit";
 import { loadClimbLog, logPath, UNIT } from "@/lib/climb-logs";
 import { formatMonthDay } from "@/lib/date";
-import { isFullClimb } from "@/lib/gamification/evaluate";
+import { countsAsStamp, isFullClimb } from "@/lib/gamification/evaluate";
 import type { LogKind } from "@/lib/gamification/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import LogActions from "./LogActions";
 
-const STATUS = { approved: "인증 완료", pending: "기다리는 중", rejected: "인증 안 됨", none: "-" } as const;
+const STATUS = { approved: "인증 완료", pending: "기다리는 중", rejected: "인증 안 됨", repeat: "이미 인증받은 코스", none: "-" } as const;
 
 export default async function LogDetail({ kind, id }: { kind: LogKind; id: string }) {
   const supabase = await createClient();
@@ -20,7 +20,8 @@ export default async function LogDetail({ kind, id }: { kind: LogKind; id: strin
   if (!log) notFound();
 
   const mine = log.profileId === user.id;
-  const canRequest = log.status === "none" && isFullClimb(log.progress, log.total);
+  const unasked = log.status === "none" && isFullClimb(log.progress, log.total);
+  const canRequest = unasked && !log.certifiedAt;
   const rows = [
     ["운동일", formatMonthDay(log.loggedAt)],
     [kind === "outdoor" ? "등반 횟수" : "도전 횟수", `${log.attempts}회`],
@@ -41,10 +42,10 @@ export default async function LogDetail({ kind, id }: { kind: LogKind; id: strin
           {rows.map(([label, value]) => <div key={label} className="flex justify-between py-3"><dt>{label}</dt><dd>{value}</dd></div>)}
           <div className="flex justify-between pt-3">
             <dt>완등 인증</dt>
-            <dd className={`text-[13px] font-medium ${log.status === "approved" || log.status === "pending" ? "text-[var(--primary)]" : "text-[var(--chalk-muted)]"}`}>{canRequest ? "요청 전" : STATUS[log.status]}</dd>
+            <dd className={`text-[13px] font-medium ${countsAsStamp(log.status) ? "text-[var(--primary)]" : "text-[var(--chalk-muted)]"}`}>{canRequest ? "요청 전" : STATUS[unasked ? "repeat" : log.status]}</dd>
           </div>
         </dl>
-        {mine && log.status === "rejected" && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">기록을 고쳐 저장하면 인증을 다시 요청해요.</p>}
+        {mine && log.status === "rejected" && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">기록을 고쳐 저장하면 인증을 다시 요청할 수 있어요.</p>}
       </section>
       <div>
         {log.memo && (

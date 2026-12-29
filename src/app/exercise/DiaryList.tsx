@@ -6,6 +6,7 @@ import { StampIcon } from "@/components/gamification/StampBadge";
 import { button, card, EmptyNote, field, Tag } from "@/components/ui/kit";
 import type { ClimbLog } from "@/lib/climb-logs";
 import { formatMonthDay } from "@/lib/date";
+import { countsAsStamp } from "@/lib/gamification/evaluate";
 import type { LogKind } from "@/lib/gamification/types";
 
 const PAGE_SIZE = 20;
@@ -40,7 +41,7 @@ export default function DiaryList({ kind, logs }: { kind: LogKind; logs: ClimbLo
                     <span className="mt-0.5 block text-[13px] text-[var(--chalk-muted)] md:hidden">{l.wall} · {l.grade} · {result}</span>
                     <span className="mt-0.5 hidden text-[13px] text-[var(--chalk-muted)] md:block">{formatMonthDay(l.loggedAt)} · {result}</span>
                   </span>
-                  {(l.status === "approved" || l.status === "pending") && <Tag>완등</Tag>}
+                  {countsAsStamp(l.status) && <Tag>완등</Tag>}
                   {l.status === "rejected" && <Tag muted>인증 안 됨</Tag>}
                 </Link>
               </li>

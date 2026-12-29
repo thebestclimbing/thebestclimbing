@@ -7,7 +7,9 @@ import {
   countsAsStamp,
   evaluateCondition,
   gradeRank,
+  isFullClimb,
   logStatus,
+  markRepeats,
   scoreTier,
   SCORE_TITLES,
   type ConditionType,
@@ -59,7 +61,7 @@ export async function loadMemberLogs(admin: Admin, profileId: string, routes: Ro
       .range(a, b)
   );
   const byId = new Map(routes.map((r) => [r.id, r]));
-  return rows.flatMap((row) => {
+  const logs = rows.flatMap((row): MemberLog[] => {
     const route = byId.get(row.route_id);
     if (!route) return [];
     return [{
@@ -76,6 +78,7 @@ export async function loadMemberLogs(admin: Admin, profileId: string, routes: Ro
       createdAt: row.created_at,
     }];
   });
+  return markRepeats(logs, (l) => isFullClimb(l.progress, l.holdCount));
 }
 
 /** 보관된 코스는 내가 스탬프를 가진 경우에만 전체 개수에 넣는다. */

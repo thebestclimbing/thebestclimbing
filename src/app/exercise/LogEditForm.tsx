@@ -6,6 +6,7 @@ import { LogResultFlow } from "@/components/gamification/LogResultFlow";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { bigCount, button, card, field, fieldLabel, Stepper } from "@/components/ui/kit";
 import type { ClimbLog } from "@/lib/climb-logs";
+import { isFullClimb } from "@/lib/gamification/evaluate";
 import type { LogKind, LogResult } from "@/lib/gamification/types";
 import { saveLog, updateMemo } from "./actions";
 import { DateField } from "./DateField";
@@ -52,8 +53,9 @@ export default function LogEditForm({ kind, log, routes, today }: {
     const res = await saveLog(kind, { logId: log.id, routeId, progress, attempts, roundTrips, loggedAt, memo }).catch(offline);
     setSaving(false);
     if (!res.ok) return setError(res.error);
-    // 이미 인증을 기다리던 기록을 다듬은 것뿐이면 축하 화면을 또 띄우지 않는다
-    const news = (res.result.completed && log.status !== "pending") || res.result.achievements.length > 0;
+    // 이미 완등이던 기록을 다듬은 것뿐이면 축하 화면을 또 띄우지 않는다. 인증 요청이 남았으면 띄운다
+    const wasFull = routeId === log.routeId && isFullClimb(log.progress, log.total);
+    const news = (res.result.completed && (!wasFull || res.result.request === "needed")) || res.result.achievements.length > 0;
     if (news) setResult(res.result);
     else leave();
   }

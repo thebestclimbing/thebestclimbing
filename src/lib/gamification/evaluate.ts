@@ -3,7 +3,8 @@
  * 원본은 언제나 운동일지이고, 스탬프는 따로 저장하지 않는다.
  */
 
-export type LogStatus = "none" | "pending" | "approved" | "rejected";
+/** repeat: 같은 시즌에 이미 인증받은 코스를 다시 완등한 기록. 따로 인증받지 않아도 완등으로 센다. */
+export type LogStatus = "none" | "pending" | "approved" | "rejected" | "repeat";
 
 export type EvalLog = {
   id: string;
@@ -65,10 +66,29 @@ export function logStatus(row: {
 }
 
 /** 대기 중인 완등도 스탬프로 인정하고, 반려되면 빠진다. */
-export const countsAsStamp = (status: LogStatus) => status === "approved" || status === "pending";
+export const countsAsStamp = (status: LogStatus) => status === "approved" || status === "pending" || status === "repeat";
 
 /** 홀드(클립)를 끝까지 채웠는지 */
 export const isFullClimb = (progress: number, total: number) => total > 0 && progress >= total;
+
+/** certifiedAt: 같은 시즌에 이 코스를 처음 인증받은 기록의 운동일 */
+export const repeatStatus = (status: LogStatus, full: boolean, loggedAt: string, certifiedAt: string | null | undefined): LogStatus =>
+  status === "none" && full && certifiedAt && loggedAt >= certifiedAt ? "repeat" : status;
+
+/** 한 회원의 기록에서 이미 인증받은 코스의 재완등을 찾아 표시한다. */
+export function markRepeats<T extends { routeId: string; seasonId: string | null; loggedAt: string; status: LogStatus }>(
+  logs: T[],
+  isFull: (log: T) => boolean
+): T[] {
+  const key = (l: T) => `${l.routeId}__${l.seasonId}`;
+  const certified = new Map<string, string>();
+  for (const l of logs) {
+    if (l.status !== "approved" || !l.seasonId) continue;
+    const prev = certified.get(key(l));
+    if (!prev || l.loggedAt < prev) certified.set(key(l), l.loggedAt);
+  }
+  return logs.map((l) => ({ ...l, status: repeatStatus(l.status, isFull(l), l.loggedAt, certified.get(key(l))) }));
+}
 
 /** "5.9a" < "10a" < "10d" < "11a" */
 export function gradeRank(grade: string): number {
@@ -132,7 +152,8 @@ function hardestWonLogs(logs: EvalLog[]): EvalLog[] {
     if (done.has(log.routeId)) continue;
     const list = [...(tries.get(log.routeId) ?? []), log];
     tries.set(log.routeId, list);
-    if (countsAsStamp(log.status)) {
+    // 재완등은 언제나 인증받은 완등 뒤의 일이므로 첫 완등으로 보지 않는다
+    if (countsAsStamp(log.status) && log.status !== "repeat") {
       done.add(log.routeId);
       if (totalAttempts(list) > totalAttempts(best)) best = list;
     }
