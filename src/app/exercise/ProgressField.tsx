@@ -1,5 +1,7 @@
 "use client";
 
+import { fieldLabel } from "@/components/ui/kit";
+
 /** 서버(saveLog)가 받는 최댓값 */
 const MAX = 9999;
 
@@ -35,6 +37,16 @@ export function ProgressField({ value, onChange, total, unit }: {
         className="h-[54px] min-w-0 flex-1 rounded-2xl bg-[var(--primary-muted)] text-[15px] font-semibold text-[var(--primary)] hover:brightness-95 disabled:opacity-50">
         끝까지 갔어요
       </button>
+    </div>
+  );
+}
+
+/** 왕복 횟수. 진행한 개수로 자동 계산되므로 고칠 수 없다. */
+export function RoundTrips({ value }: { value: number }) {
+  return (
+    <div>
+      <span className={fieldLabel}>왕복 횟수</span>
+      <p className="flex h-[52px] items-center justify-center rounded-2xl bg-[var(--surface-muted)] font-display text-[20px] text-[var(--chalk)]" aria-live="polite">{value}</p>
     </div>
   );
 }
