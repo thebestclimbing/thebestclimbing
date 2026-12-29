@@ -9,7 +9,7 @@ import { button, card, field, fieldLabel, Select } from "@/components/ui/kit";
 import { MOTIONS, routeMotion, STAMP_NAMES, stampArt } from "@/lib/gamification/art";
 import { createClient } from "@/lib/supabase/client";
 import { GRADE_DETAILS, GRADE_VALUES, WALL_TYPE_LABELS } from "@/types/database";
-import { formulaPoint } from "@/lib/season-score";
+import { climbPoint, formulaPoint } from "@/lib/season-score";
 import { AdminFrame } from "../AdminFrame";
 import type { FormulaSeason } from "./formula-seasons";
 
@@ -94,19 +94,11 @@ export default function RouteForm({ route, seasons }: { route?: RouteInitial; se
           <label className="block min-w-0"><span className={fieldLabel}>홀드 수</span><input inputMode="numeric" value={holds} onChange={digits(setHolds)} className={field} /></label>
         </div>
         <section className={`${card} px-[18px] py-4 md:px-[22px]`} aria-live="polite">
-          <h2 className="text-[15px] font-semibold text-[var(--chalk)]">점수</h2>
+          <h2 className="text-[18px] font-semibold text-[var(--chalk)]">코스 점수</h2>
           {seasons.length === 0 ? <p className="mt-1.5 text-[13px] text-[var(--chalk-muted)]">점수는 관리자 → 시즌에서 정해요.</p> : (
             <>
-              {seasons.map((s) => {
-                const base = s.formula.base[chosen?.value ?? ""] ?? 0;
-                const total = chosen ? formulaPoint(s.formula, chosen.value, chosen.detail, Number(holds)) : 0;
-                return (
-                  <p key={s.id} className="mt-2 flex items-center justify-between gap-3 text-[14px] text-[var(--chalk)]">
-                    <span>{s.label}</span>
-                    <span>{Number(holds) > 0 ? <><span className="text-[13px] text-[var(--chalk-muted)]">{holds} + {base} + {total - base - Number(holds)} = </span><b className="font-semibold">{total}점</b></> : "홀드 수를 입력해 주세요"}</span>
-                  </p>
-                );
-              })}
+              {!chosen || Number(holds) < 1 ? <p className="mt-1.5 text-[13px] text-[var(--chalk-muted)]">홀드 수를 입력하면 점수를 계산해 드려요.</p>
+                : seasons.map((s) => <ScoreBreakdown key={s.id} season={s} value={chosen.value} detail={chosen.detail} holds={Number(holds)} />)}
               <p className="mt-2 text-[13px] text-[var(--chalk-muted)]">시즌에 넣은 코스만 랭킹에 반영돼요.</p>
             </>
           )}
@@ -134,5 +126,43 @@ export default function RouteForm({ route, seasons }: { route?: RouteInitial; se
         <Link href="/admin/routes" className={button.ghost}>목록으로</Link>
       </form>
     </AdminFrame>
+  );
+}
+
+/** 계산식을 항목별로 풀어서 보여준다. */
+function ScoreBreakdown({ season, value, detail, holds }: { season: FormulaSeason; value: string; detail: string; holds: number }) {
+  const base = season.formula.base[value] ?? 0;
+  const percent = season.formula.weight[detail] ?? 0;
+  const total = formulaPoint(season.formula, value, detail, holds);
+  const rows = [
+    ["홀드 수", `${holds}개, 1개에 1점`, holds],
+    ["기본점수", `난이도 ${value}`, base],
+    ["가중치", `난이도 ${detail}, 기본점수의 ${percent}%`, total - holds - base],
+  ] as const;
+  return (
+    <div className="mt-3">
+      <p className="text-[13px] font-semibold text-[var(--primary)]">{season.label} 시즌</p>
+      <dl className="mt-1 text-[14px] text-[var(--chalk)]">
+        {rows.map(([label, note, point], i) => (
+          <div key={label} className="flex items-center justify-between gap-3 border-b border-[#e3e9e5] py-2.5">
+            <dt>{label} <span className="ml-1 text-[13px] text-[var(--chalk-muted)]">{note}</span></dt>
+            <dd className="shrink-0">{i > 0 && "+ "}{point.toLocaleString()}점</dd>
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-3 py-3 font-semibold">
+          <dt>합계</dt>
+          <dd className="font-display text-[24px] leading-7 text-[var(--primary)]">{total.toLocaleString()}점</dd>
+        </div>
+      </dl>
+      <div className="rounded-2xl bg-[var(--primary-muted)] px-4 py-3 text-[13px] leading-6 text-[var(--chalk)]">
+        <p className="font-semibold">완등을 인증받을 때마다 회원이 받는 점수</p>
+        {[0, 1, 2].map((trips) => (
+          <p key={trips} className="flex justify-between gap-3">
+            <span>{trips ? `왕복 ${trips}회 (${(holds * trips * 2).toLocaleString()}개부터)` : `끝까지 (${holds.toLocaleString()}개부터)`}</span>
+            <span>{climbPoint(total, trips, true).toLocaleString()}점</span>
+          </p>
+        ))}
+      </div>
+    </div>
   );
 }
