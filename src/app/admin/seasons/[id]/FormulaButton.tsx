@@ -73,10 +73,10 @@ export default function FormulaButton({ seasonId, formula, routes, started }: {
       <button type="button" onClick={show} className={`${button.primary} w-auto! shrink-0 px-6`}>계산식</button>
       {open && (
         <Dialog title="점수 계산식" onClose={() => { if (!busy) setOpen(false); }} footer={<button type="button" onClick={save} disabled={busy} className={button.primary}>{busy ? "저장 중..." : "저장하기"}</button>}>
-          <p className="mb-4 text-[13px] leading-5 text-[var(--chalk-muted)]">홀드 수 + 기본점수 + (기본점수 × 가중치%)</p>
+          <p className="mb-4 text-[13px] leading-5 text-[var(--chalk-muted)]">홀드 수 + 기본점수 + (홀드 수 × 가중치%)</p>
           <p className={fieldLabel}>기본점수</p>
           {inputs(FORMULA_GRADES, base, setBase, "기본점수", 5)}
-          <p className={`${fieldLabel} mt-4`}>가중치 (%)</p>
+          <p className={`${fieldLabel} mt-4`}>가중치 (홀드 수의 %)</p>
           {inputs(FORMULA_DETAILS, weight, setWeight, "가중치", 4)}
           <div className="mt-3"><ErrorText>{error}</ErrorText></div>
           <p className={`${fieldLabel} mt-4`}>이 시즌의 코스 점수</p>

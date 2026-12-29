@@ -137,7 +137,7 @@ function ScoreBreakdown({ season, value, detail, holds }: { season: FormulaSeaso
   const rows = [
     ["홀드 수", `${holds}개, 1개에 1점`, holds],
     ["기본점수", `난이도 ${value}`, base],
-    ["가중치", `난이도 ${detail}, 기본점수의 ${percent}%`, total - holds - base],
+    ["가중치", `난이도 ${detail}, 홀드 수의 ${percent}%`, total - holds - base],
   ] as const;
   return (
     <div className="mt-3">

@@ -1,14 +1,14 @@
-/** 시즌 점수 규칙. DB를 모르는 순수 함수만 둔다. 코스 점수 계산식은 DB(047_season_scoring.sql)의 formula_point와 같아야 한다. */
+/** 시즌 점수 규칙. DB를 모르는 순수 함수만 둔다. 코스 점수 계산식은 DB(048_formula_weight_on_holds.sql)의 formula_point와 같아야 한다. */
 
 export const FORMULA_GRADES = ["5.9", "10", "11", "12", "13"] as const;
 export const FORMULA_DETAILS = ["a", "b", "c", "d"] as const;
 
-/** base: 난이도 앞자리의 기본점수, weight: 뒷자리의 가중치(%) */
+/** base: 난이도 앞자리의 기본점수, weight: 뒷자리의 가중치(홀드 수의 %) */
 export type PointFormula = { base: Record<string, number>; weight: Record<string, number> };
 
-/** 홀드 수 + 기본점수 + 기본점수 × 가중치% */
+/** 홀드 수 + 기본점수 + 홀드 수 × 가중치% */
 export function formulaPoint(f: PointFormula, gradeValue: string, gradeDetail: string, holds: number): number {
-  return holds + Math.round(((f.base[gradeValue] ?? 0) * (100 + (f.weight[gradeDetail] ?? 0))) / 100);
+  return Math.round((f.base[gradeValue] ?? 0) + (holds * (100 + (f.weight[gradeDetail] ?? 0))) / 100);
 }
 
 /** 승인된 완등 하나로 받는 점수. 쌓는 시즌은 왕복 횟수 + 1을 곱한다. */
