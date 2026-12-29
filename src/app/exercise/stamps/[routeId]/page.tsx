@@ -7,7 +7,7 @@ import { ProgressBar } from "@/components/gamification/Scene";
 import { StampBadge } from "@/components/gamification/StampBadge";
 import { bigCount, button, card, Tag } from "@/components/ui/kit";
 import { formatMonthDay } from "@/lib/date";
-import { countsAsStamp, logStatus } from "@/lib/gamification/evaluate";
+import { countsAsStamp, isFullClimb, logStatus, markRepeats } from "@/lib/gamification/evaluate";
 import { fetchAll, gradeOf, loadRoutes, seasonPoints } from "@/lib/gamification/server";
 import { newLogHref } from "@/lib/new-log-href";
 import { WALL_TYPE_LABELS } from "@/types/database";
@@ -17,6 +17,7 @@ import MotionReplay from "./MotionReplay";
 type Row = {
   id: string;
   profile_id: string;
+  season_id: string | null;
   progress_hold_count: number;
   attempt_count: number;
   is_completed: boolean;
@@ -42,7 +43,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
     fetchAll<Row>((a, b) =>
       admin
         .from("exercise_logs")
-        .select("id, profile_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, profile:profiles(name)")
+        .select("id, profile_id, season_id, progress_hold_count, attempt_count, is_completed, completion_requested, rejected_at, logged_at, profile:profiles(name)")
         .eq("route_id", routeId)
         .order("logged_at", { ascending: false })
         .order("id")
@@ -53,8 +54,11 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
   ]);
 
   const held = (r: Row) => Math.min(r.progress_hold_count, route.hold_count);
-  const mine = rows.filter((r) => r.profile_id === user.id);
-  const done = mine.some((r) => countsAsStamp(logStatus(r)));
+  const mine = markRepeats(
+    rows.filter((r) => r.profile_id === user.id).map((r) => ({ ...r, routeId, seasonId: r.season_id, loggedAt: r.logged_at, status: logStatus(r) })),
+    (r) => isFullClimb(r.progress_hold_count, route.hold_count)
+  );
+  const done = mine.some((r) => countsAsStamp(r.status));
   const best = Math.max(0, ...mine.map(held));
   const average = rows.length ? Math.round(rows.reduce((s, r) => s + held(r), 0) / rows.length) : 0;
   const point = points.get(route.id);
@@ -111,7 +115,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
       {mine.length === 0 ? <p className="mt-3 text-[14px] text-[var(--chalk-muted)]">아직 도전한 기록이 없어요</p> : (
         <ul className="mt-2 divide-y divide-[#e3e9e5]">
           {mine.slice(0, 20).map((r) => {
-            const status = logStatus(r);
+            const { status } = r;
             return (
               <li key={r.id}>
                 <Link href={`/exercise/${r.id}`} className="flex items-center justify-between gap-3 py-3">

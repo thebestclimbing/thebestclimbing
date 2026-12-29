@@ -7,10 +7,11 @@ import { LogResultFlow } from "@/components/gamification/LogResultFlow";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { StampIcon } from "@/components/gamification/StampBadge";
 import { button, card, chip, field, fieldLabel, Segmented, Stepper } from "@/components/ui/kit";
+import { roundTripsOf } from "@/lib/exercise-holds";
 import type { LogKind, LogResult } from "@/lib/gamification/types";
 import { saveLog } from "../actions";
 import { DateField } from "../DateField";
-import { ProgressField } from "../ProgressField";
+import { ProgressField, RoundTrips } from "../ProgressField";
 import RoutePicker from "./RoutePicker";
 
 export type LogRoute = {
@@ -42,7 +43,6 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
   const [routeId, setRouteId] = useState(initialRouteId);
   const [progress, setProgress] = useState(0);
   const [attempts, setAttempts] = useState(1);
-  const [roundTrips, setRoundTrips] = useState(0);
   const [loggedAt, setLoggedAt] = useState(today);
   const [memo, setMemo] = useState("");
   const [picking, setPicking] = useState(false);
@@ -52,6 +52,7 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
 
   const list = routes[kind];
   const route = list.find((r) => r.id === routeId) ?? null;
+  const roundTrips = route ? roundTripsOf(progress, route.total) : 0;
   const unit = kind === "outdoor" ? "클립" : "홀드";
   const noun = kind === "outdoor" ? "문제" : "코스";
   const recentRoutes = recent[kind].flatMap((id) => list.find((r) => r.id === id) ?? []);
@@ -67,7 +68,6 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
     setRouteId(id);
     setProgress(0);
     setAttempts(1);
-    setRoundTrips(0);
     setMemo("");
     setError("");
     setResult(null);
@@ -136,7 +136,7 @@ export default function LogForm({ today, initialKind, initialRouteId, routes, re
         {route?.last != null && <p className="mt-3 text-[13px] text-[var(--chalk-muted)]">지난번에는 {route.last}번째 {unit}까지 갔어요.</p>}
         <div className="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3">
           <Stepper label={kind === "outdoor" ? "등반 횟수" : "도전 횟수"} value={attempts} onChange={setAttempts} min={1} />
-          <Stepper label="왕복 횟수" value={roundTrips} onChange={setRoundTrips} />
+          <RoundTrips value={roundTrips} />
           <DateField value={loggedAt} onChange={setLoggedAt} today={today} />
           <label className="md:col-span-3">
             <span className={fieldLabel}>메모</span>

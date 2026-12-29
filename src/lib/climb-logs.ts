@@ -1,5 +1,5 @@
 import { fetchAll, gradeOf, type Admin } from "@/lib/gamification/server";
-import { logStatus, type LogStatus } from "@/lib/gamification/evaluate";
+import { isFullClimb, logStatus, markRepeats, repeatStatus, type LogStatus } from "@/lib/gamification/evaluate";
 import type { LogKind } from "@/lib/gamification/types";
 import { HOLD_COLOR_LABELS, OUTDOOR_LOCATION_LABELS, OUTDOOR_WALL_TYPE_LABELS, WALL_TYPE_LABELS } from "@/types/database";
 import type { HoldColor, OutdoorLocation, OutdoorWallType, WallType } from "@/types/database";
@@ -9,6 +9,7 @@ export type ClimbLog = {
   id: string;
   profileId: string;
   routeId: string;
+  seasonId: string | null;
   name: string;
   wall: string;
   grade: string;
@@ -26,14 +27,16 @@ export type ClimbLog = {
 export const UNIT: Record<LogKind, string> = { indoor: "홀드", outdoor: "클립" };
 export const logPath = (kind: LogKind, id?: string) => `/exercise${kind === "outdoor" ? "/outdoor" : ""}${id ? `/${id}` : ""}`;
 
-const COMMON = "id, profile_id, attempt_count, is_completed, completion_requested, rejected_at, round_trip_count, logged_at, memo";
+const COMMON = "id, profile_id, season_id, attempt_count, is_completed, completion_requested, rejected_at, round_trip_count, logged_at, memo";
 const SOURCE = {
   indoor: {
     table: "exercise_logs",
+    routeId: "route_id",
     columns: `${COMMON}, progress:progress_hold_count, route:routes(id, name, wall_type, grade_value, grade_detail, total:hold_count, stamp_key)`,
   },
   outdoor: {
     table: "outdoor_exercise_logs",
+    routeId: "outdoor_route_id",
     columns: `${COMMON}, progress:progress_clip_count, route:outdoor_routes(id, outdoor_location, hold_color, wall_type, grade_value, grade_detail, total:clip_count)`,
   },
 } as const;
@@ -43,7 +46,7 @@ type RouteRow = {
   grade_value: string; grade_detail: string; total: number; stamp_key?: string | null;
 };
 type Row = {
-  id: string; profile_id: string; attempt_count: number; is_completed: boolean; completion_requested: boolean;
+  id: string; profile_id: string; season_id: string | null; attempt_count: number; is_completed: boolean; completion_requested: boolean;
   rejected_at: string | null; round_trip_count: number; logged_at: string; memo: string | null; progress: number;
   route: RouteRow | RouteRow[] | null;
 };
@@ -61,6 +64,7 @@ function toLog(kind: LogKind, row: Row): ClimbLog[] {
     id: row.id,
     profileId: row.profile_id,
     routeId: route.id,
+    seasonId: row.season_id,
     name: route.name ?? outdoorRouteName(route),
     wall: wall ?? route.wall_type,
     grade: gradeOf(route),
@@ -83,11 +87,28 @@ export async function loadClimbLogs(admin: Admin, kind: LogKind, profileId: stri
     return (seasonId ? query.eq("season_id", seasonId) : query)
       .order("logged_at", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b);
   });
-  return rows.flatMap((r) => toLog(kind, r));
+  return markRepeats(rows.flatMap((r) => toLog(kind, r)), (l) => isFullClimb(l.progress, l.total));
+}
+
+/** 이 시즌에 이미 완등 인증을 받은 코스면 처음 인증받은 기록의 운동일, 아니면 null. 받았으면 그 시즌에는 다시 요청할 필요가 없다. */
+export async function seasonCertifiedAt(admin: Admin, kind: LogKind, profileId: string, routeId: string, seasonId: string | null): Promise<string | null> {
+  if (!seasonId) return null;
+  const { table, routeId: column } = SOURCE[kind];
+  const { data, error } = await admin
+    .from(table)
+    .select("logged_at")
+    .eq("profile_id", profileId)
+    .eq(column, routeId)
+    .eq("season_id", seasonId)
+    .eq("is_completed", true)
+    .order("logged_at")
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return (data?.[0]?.logged_at as string | undefined) ?? null;
 }
 
 /** 볼 권한이 없거나 없는 기록이면 null. 남의 기록은 관리자만 본다. */
-export async function loadClimbLog(admin: Admin, kind: LogKind, id: string, viewerId: string): Promise<ClimbLog | null> {
+export async function loadClimbLog(admin: Admin, kind: LogKind, id: string, viewerId: string): Promise<(ClimbLog & { certifiedAt: string | null }) | null> {
   const { table, columns } = SOURCE[kind];
   const { data } = await admin.from(table).select(columns).eq("id", id).maybeSingle();
   const log = data ? toLog(kind, data as unknown as Row)[0] : undefined;
@@ -96,5 +117,6 @@ export async function loadClimbLog(admin: Admin, kind: LogKind, id: string, view
     const { data: viewer } = await admin.from("profiles").select("role").eq("id", viewerId).single();
     if (viewer?.role !== "admin") return null;
   }
-  return log;
+  const certifiedAt = await seasonCertifiedAt(admin, kind, log.profileId, log.routeId, log.seasonId);
+  return { ...log, certifiedAt, status: repeatStatus(log.status, isFullClimb(log.progress, log.total), log.loggedAt, certifiedAt) };
 }

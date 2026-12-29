@@ -18,7 +18,7 @@ const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 function summarize(logs: ClimbLog[], start: string, end: string) {
   const month = logs.filter((l) => l.loggedAt >= start && l.loggedAt <= end);
   const byDay = DAYS.map(() => 0);
-  for (const l of month) byDay[(new Date(`${l.loggedAt}T00:00:00Z`).getUTCDay() + 6) % 7] += effectiveProgressCount(l.progress, l.roundTrips);
+  for (const l of month) byDay[(new Date(`${l.loggedAt}T00:00:00Z`).getUTCDay() + 6) % 7] += effectiveProgressCount(l.progress, l.roundTrips, l.total);
   return { byDay, total: byDay.reduce((a, b) => a + b, 0), routes: new Set(month.map((l) => l.routeId)).size };
 }
 

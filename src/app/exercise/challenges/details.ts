@@ -64,7 +64,7 @@ export function challengeDetails({ evidence, routes }: Evaluation): Record<strin
         stampKey: route.stamp_key,
         info: `${WALL_TYPE_LABELS[route.wall_type as WallType] ?? route.wall_type} · ${gradeOf(route)}`,
         note: note(type, own),
-        tag: done.length === 0 ? null : done.some((l) => l.status === "approved") ? "완등" : "인증 대기",
+        tag: done.length === 0 ? null : done.some((l) => l.status !== "pending") ? "완등" : "인증 대기",
       }];
     });
     return [id, { heading: HEADINGS[type], routes: list }];

@@ -6,10 +6,12 @@ import { LogResultFlow } from "@/components/gamification/LogResultFlow";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { bigCount, button, card, field, fieldLabel, Stepper } from "@/components/ui/kit";
 import type { ClimbLog } from "@/lib/climb-logs";
+import { roundTripsOf } from "@/lib/exercise-holds";
+import { isFullClimb } from "@/lib/gamification/evaluate";
 import type { LogKind, LogResult } from "@/lib/gamification/types";
 import { saveLog, updateMemo } from "./actions";
 import { DateField } from "./DateField";
-import { ProgressField } from "./ProgressField";
+import { ProgressField, RoundTrips } from "./ProgressField";
 
 export default function LogEditForm({ kind, log, routes, today }: {
   kind: LogKind;
@@ -21,7 +23,6 @@ export default function LogEditForm({ kind, log, routes, today }: {
   const [routeId, setRouteId] = useState(log.routeId);
   const [progress, setProgress] = useState(log.progress);
   const [attempts, setAttempts] = useState(log.attempts);
-  const [roundTrips, setRoundTrips] = useState(log.roundTrips);
   const [loggedAt, setLoggedAt] = useState(log.loggedAt);
   const [memo, setMemo] = useState(log.memo ?? "");
   const [saving, setSaving] = useState(false);
@@ -30,6 +31,8 @@ export default function LogEditForm({ kind, log, routes, today }: {
 
   const memoOnly = log.status === "approved";
   const total = routes.find((r) => r.id === routeId)?.total ?? log.total;
+  // 코스와 개수를 그대로 두면 예전에 직접 적은 왕복 횟수를 지킨다
+  const roundTrips = routeId === log.routeId && progress === log.progress ? log.roundTrips : roundTripsOf(progress, total);
   const unit = kind === "outdoor" ? "클립" : "홀드";
   const noun = kind === "outdoor" ? "문제" : "코스";
 
@@ -52,8 +55,9 @@ export default function LogEditForm({ kind, log, routes, today }: {
     const res = await saveLog(kind, { logId: log.id, routeId, progress, attempts, roundTrips, loggedAt, memo }).catch(offline);
     setSaving(false);
     if (!res.ok) return setError(res.error);
-    // 이미 인증을 기다리던 기록을 다듬은 것뿐이면 축하 화면을 또 띄우지 않는다
-    const news = (res.result.completed && log.status !== "pending") || res.result.achievements.length > 0;
+    // 이미 완등이던 기록을 다듬은 것뿐이면 축하 화면을 또 띄우지 않는다. 인증 요청이 남았으면 띄운다
+    const wasFull = routeId === log.routeId && isFullClimb(log.progress, log.total);
+    const news = (res.result.completed && (!wasFull || res.result.request === "needed")) || res.result.achievements.length > 0;
     if (news) setResult(res.result);
     else leave();
   }
@@ -82,7 +86,7 @@ export default function LogEditForm({ kind, log, routes, today }: {
             <ProgressField value={progress} onChange={setProgress} total={total} unit={unit} />
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <Stepper label={kind === "outdoor" ? "등반 횟수" : "도전 횟수"} value={attempts} onChange={setAttempts} min={1} />
-              <Stepper label="왕복 횟수" value={roundTrips} onChange={setRoundTrips} />
+              <RoundTrips value={roundTrips} />
             </div>
           </div>
         </>

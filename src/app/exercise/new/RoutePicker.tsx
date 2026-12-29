@@ -28,15 +28,16 @@ export default function RoutePicker({ noun, unit, routes, showIcon, onPick, onCl
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
   }, [onClose]);
 
+  // 열리자마자 검색 칸에 커서가 가므로, 휴대폰 키보드가 목록을 가리지 않게 위쪽에 붙인다
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#17251d]/65 p-5 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-[#17251d]/65 p-5 md:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`${noun} 고르기`} onClick={(e) => e.stopPropagation()}
         className="flex h-[552px] max-h-full w-full max-w-[560px] flex-col rounded-[24px] bg-white px-[18px] pt-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[18px] font-semibold text-[var(--chalk)]">{noun} 고르기</h2>
           <button type="button" onClick={onClose} className="px-1 text-[14px] text-[var(--chalk-muted)]">닫기</button>
         </div>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`${noun} 이름으로 찾기`} aria-label={`${noun} 이름으로 찾기`}
+        <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`${noun} 이름으로 찾기`} aria-label={`${noun} 이름으로 찾기`}
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} className={`${field} shrink-0`} />
         <div className="-mx-[18px] flex shrink-0 gap-1 overflow-x-auto px-[18px] py-3">
           {groups.map((g) => <button key={g} type="button" aria-pressed={g === group} onClick={() => setGroup(g)} className={chip(g === group)}>{g}</button>)}
