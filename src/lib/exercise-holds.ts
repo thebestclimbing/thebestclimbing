@@ -14,10 +14,11 @@ export function effectiveProgressCount(
 
 /**
  * 입력 화면에서 진행 개수를 바꿨을 때의 왕복 횟수.
- * 전체 개수를 넘기면 (입력 개수 ÷ 전체 개수)의 몫, 다시 전체 개수 이하로 내리면 0, 그 밖에는 적어 둔 값을 지킨다.
+ * 왕복 1회는 코스를 끝까지 갔다가 한 번 더 간 것(전체 개수의 두 배)이다. 100개 코스면 200부터 1회, 400부터 2회.
+ * 전체 개수를 넘기면 자동으로 계산하고, 다시 전체 개수 이하로 내리면 0, 그 밖에는 적어 둔 값을 지킨다.
  */
 export function nextRoundTrips(current: number, prevProgress: number, progress: number, total: number): number {
   if (total <= 0) return current;
-  if (progress > total) return Math.floor(progress / total);
+  if (progress > total) return Math.floor(progress / (total * 2));
   return prevProgress > total ? 0 : current;
 }
