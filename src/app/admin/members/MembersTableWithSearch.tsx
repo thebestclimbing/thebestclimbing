@@ -1,10 +1,13 @@
 "use client";
 
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
-import { EmptyNote, field, ListCard, ListRow, Tag } from "@/components/ui/kit";
+import { button, EmptyNote, field, ListCard, ListRow, Tag } from "@/components/ui/kit";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { Pager, usePages } from "@/components/ui/Pager";
 import { MemberActions } from "./MemberActions";
 import { formatDateTimeKST } from "@/lib/date";
+import { getRemainingDays, sortMembers, SORTS, type SortKey } from "./sort";
 
 type ProfileRow = {
   id: string;
@@ -35,27 +38,28 @@ function getPausedDays(ymd: number | null, isPaused: boolean): number | null {
   return Math.floor(diffMs / (24 * 60 * 60 * 1000));
 }
 
-/** 잔여일수: 회원권 종료일 - 현재날짜. 종료일 없으면 null, 이미 지났으면 null(표기는 '만료') */
-function getRemainingDays(membershipEnd: string | null): number | null {
-  if (!membershipEnd) return null;
-  const end = new Date(membershipEnd + "T12:00:00");
-  const today = new Date();
-  end.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  const diffMs = end.getTime() - today.getTime();
-  return Math.floor(diffMs / (24 * 60 * 60 * 1000));
-}
-
 export function MembersTableWithSearch({ profiles, currentUserId }: { profiles: ProfileRow[]; currentUserId?: string }) {
   const [q, setQ] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+  const [descending, setDescending] = useState(false);
   const text = q.trim().toLowerCase();
-  const { visible, setPage, pager } = usePages(text
+  const found = text
     ? profiles.filter((p) => p.name.toLowerCase().includes(text) || (p.email ?? "").toLowerCase().includes(text) || p.phone.includes(text) || p.phone_tail4.includes(text))
-    : profiles);
+    : profiles;
+  const { visible, setPage, pager } = usePages(sortMembers(found, sort, descending));
 
   return (
     <>
-      <input type="search" aria-label="회원 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="이름, 전화번호, 이메일로 찾기" className={`${field} mb-4 md:max-w-[360px]`} />
+      <div className="mb-4 flex flex-col gap-2.5 md:flex-row">
+        <input type="search" aria-label="회원 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="이름, 전화번호, 이메일로 찾기" className={`${field} md:max-w-[360px]`} />
+        <div className="flex gap-2.5 md:ml-auto">
+          <Dropdown label="정렬 기준" items={SORTS} value={sort} onChange={(key) => { setSort(key); setPage(1); }} className="min-w-0 flex-1 md:w-[190px] md:flex-none" />
+          <button type="button" onClick={() => { setDescending(!descending); setPage(1); }} aria-label={`${descending ? "내림차순" : "오름차순"}, 누르면 ${descending ? "오름차순" : "내림차순"}으로 바꾸기`} className={`${button.soft} w-auto! shrink-0 gap-1.5 px-4`}>
+            {descending ? <ArrowDown className="h-4 w-4" aria-hidden /> : <ArrowUp className="h-4 w-4" aria-hidden />}
+            {descending ? "내림차순" : "오름차순"}
+          </button>
+        </div>
+      </div>
       {visible.length === 0 ? <EmptyNote>{text ? "찾는 회원이 없어요" : "등록된 회원이 없어요"}</EmptyNote> : (
         <ListCard>
           {visible.map((p) => {
