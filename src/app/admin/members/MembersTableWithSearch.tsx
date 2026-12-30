@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 import { button, EmptyNote, field, ListCard, ListRow, Tag } from "@/components/ui/kit";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { Pager, usePages } from "@/components/ui/Pager";
 import { MemberActions } from "./MemberActions";
 import { formatDateTimeKST } from "@/lib/date";
@@ -52,9 +53,7 @@ export function MembersTableWithSearch({ profiles, currentUserId }: { profiles: 
       <div className="mb-4 flex flex-col gap-2.5 md:flex-row">
         <input type="search" aria-label="회원 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="이름, 전화번호, 이메일로 찾기" className={`${field} md:max-w-[360px]`} />
         <div className="flex gap-2.5 md:ml-auto">
-          <select aria-label="정렬 기준" value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} className={`${field} min-w-0 flex-1 md:w-[180px] md:flex-none`}>
-            {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-          </select>
+          <Dropdown label="정렬 기준" items={SORTS} value={sort} onChange={(key) => { setSort(key); setPage(1); }} className="min-w-0 flex-1 md:w-[190px] md:flex-none" />
           <button type="button" onClick={() => { setDescending(!descending); setPage(1); }} aria-label={`${descending ? "내림차순" : "오름차순"}, 누르면 ${descending ? "오름차순" : "내림차순"}으로 바꾸기`} className={`${button.soft} w-auto! shrink-0 gap-1.5 px-4`}>
             {descending ? <ArrowDown className="h-4 w-4" aria-hidden /> : <ArrowUp className="h-4 w-4" aria-hidden />}
             {descending ? "내림차순" : "오름차순"}
