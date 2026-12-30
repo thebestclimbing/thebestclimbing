@@ -1,15 +1,16 @@
 /** 알림 종류와 기기 정보 검사. DB와 브라우저를 모르는 순수 함수만 둔다. */
 
-export const PUSH_KINDS = ["review", "title", "news", "request"] as const;
+export const PUSH_KINDS = ["review", "title", "membership", "news", "request"] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 /** 관리자가 센터 전체에서 끌 수 있는 자동 알림 */
-export const AUTO_KINDS = ["review", "title", "request"] as const satisfies readonly PushKind[];
+export const AUTO_KINDS = ["review", "title", "membership", "request"] as const satisfies readonly PushKind[];
 export type AutoKind = (typeof AUTO_KINDS)[number];
 
 export const PUSH_KIND_LABELS: Record<PushKind, { label: string; note: string }> = {
   review: { label: "완등 인증 결과", note: "인증되거나 반려되면 알려드려요" },
   title: { label: "새 칭호", note: "출석이나 새 챌린지로 칭호를 받으면 알려드려요" },
+  membership: { label: "회원권 만료", note: "끝나기 일주일 전과 하루 전에 알려드려요" },
   news: { label: "센터 소식", note: "공지와 센터에서 보내는 알림이에요" },
   request: { label: "완등 인증 요청", note: "회원이 인증을 요청하면 알려드려요 (관리자)" },
 };
