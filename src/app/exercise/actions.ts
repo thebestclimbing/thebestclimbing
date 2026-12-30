@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { seasonCertifiedAt } from "@/lib/climb-logs";
 import { roundTripsOf } from "@/lib/exercise-holds";
 import { climbPoint } from "@/lib/season-score";
+import { sendPush } from "@/lib/push/send";
 import { isStackedSeason } from "@/lib/rankings";
 import { collectStamps, isFullClimb } from "@/lib/gamification/evaluate";
 import { gradeOf, requestResync, revokeBrokenChallenges, syncChallenges, visibleRoutes, type Admin, type RouteInfo } from "@/lib/gamification/server";
@@ -28,6 +30,14 @@ async function requireUser(): Promise<string | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   return user?.id ?? null;
+}
+
+/** 관리자에게 새 인증 요청을 알린다. 여러 건이 와도 휴대폰에는 마지막 하나만 남는다. */
+function notifyRequest(admin: Admin, profileId: string, route: LogResult["route"]) {
+  after(async () => {
+    const { data } = await admin.from("profiles").select("name").eq("id", profileId).maybeSingle();
+    await sendPush(admin, "admins", "request", { title: "새 완등 인증 요청", body: `${data?.name ?? "회원"} · ${route.name} (${route.grade})`, url: "/admin/completions", tag: "completion-request" });
+  });
 }
 
 const clampInt = (value: unknown, min: number, max = 9999) => {
@@ -192,6 +202,7 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
   } catch (e) {
     console.error("[saveLog] 기록은 저장됐지만 챌린지 판정에 실패:", e);
   }
+  if (result.request === "pending" && previous?.completion_requested !== true) notifyRequest(admin, profileId, route);
   revalidatePath(t.path);
   revalidatePath("/exercise/new");
   return { ok: true, result };
@@ -220,6 +231,7 @@ export async function requestCompletion(kind: LogKind, logId: string): Promise<A
     .eq("profile_id", profileId)
     .eq("is_completed", false);
   if (error) return { ok: false, error: error.message };
+  if (log.completion_requested !== true && log.is_completed !== true) notifyRequest(admin, profileId, loaded.route);
   if (kind === "indoor") await requestResync(admin, profileId);
   revalidatePath(t.path);
   return { ok: true };

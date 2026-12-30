@@ -7,8 +7,11 @@ import { bigCount, button, card, EmptyNote, Tag } from "@/components/ui/kit";
 import { getTodayISOKST, shortMonthDay } from "@/lib/date";
 import { formatPhone } from "@/lib/format";
 import { getMemberBadges } from "@/lib/gamification/server";
+import { cleanKinds } from "@/lib/push/kinds";
+import { loadDisabledKinds, pushPublicKey } from "@/lib/push/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AppCard } from "./AppCard";
 import { MemberClimberCard } from "./MemberClimberCard";
 import { MoreMenu } from "./MoreMenu";
 import { TeaseSwitch } from "./TeaseSwitch";
@@ -42,10 +45,13 @@ export default async function MemberPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/member");
 
-  const [{ data: profile }, { data: vehicle }, badges] = await Promise.all([
+  const admin = createAdminClient();
+  const [{ data: profile }, { data: vehicle }, badges, { data: push }, hiddenKinds] = await Promise.all([
     supabase.from("profiles").select("name, phone, membership_start, membership_end, membership_paused, allow_tease, role").eq("id", user.id).single(),
     supabase.from("member_vehicles").select("model, seat_count").eq("profile_id", user.id).maybeSingle(),
-    getMemberBadges(createAdminClient(), [user.id]),
+    getMemberBadges(admin, [user.id]),
+    admin.from("push_settings").select("off_kinds").eq("profile_id", user.id).maybeSingle(),
+    loadDisabledKinds(admin).catch(() => []),
   ]);
   if (!profile) return <div className="py-6"><EmptyNote>내 정보를 불러오지 못했어요. 잠시 후 다시 열어주세요.</EmptyNote><LogoutButton className={`${button.ghost} mt-4`} /></div>;
   const badge = badges[user.id];
@@ -82,6 +88,7 @@ export default async function MemberPage() {
             </dl>
           </section>
 
+          <AppCard publicKey={pushPublicKey()} offKinds={cleanKinds(push?.off_kinds)} hiddenKinds={hiddenKinds} isAdmin={profile.role === "admin"} />
           <TeaseSwitch initial={profile.allow_tease !== false} />
           <MoreMenu isAdmin={profile.role === "admin"} />
           <LogoutButton className={button.ghost} />

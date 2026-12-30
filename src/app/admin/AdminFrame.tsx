@@ -8,6 +8,7 @@ const MENU = [
   { key: "outdoor-routes", href: "/admin/outdoor-routes", label: "외벽문제" },
   { key: "challenges", href: "/admin/challenges", label: "챌린지" },
   { key: "notices", href: "/admin/notices", label: "공지와 이벤트" },
+  { key: "push", href: "/admin/push", label: "알림" },
   { key: "reservations", href: "/admin/reservations", label: "예약" },
   { key: "completions", href: "/admin/completions", label: "완등 인증" },
   { key: "attendance", href: "/admin/attendance", label: "출석" },

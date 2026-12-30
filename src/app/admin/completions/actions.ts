@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPush } from "@/lib/push/send";
 import { requireAdmin } from "@/lib/require-admin";
 import { getRanking, type RankEntry } from "@/lib/rankings";
 import { collectStamps } from "@/lib/gamification/evaluate";
@@ -52,8 +54,8 @@ export async function reviewCompletion(kind: LogKind, logId: string, decision: "
   if (!updated?.length) return { ok: false, error: ALREADY };
 
   // 여기부터는 안내용 정보. 실패해도 승인/반려 자체는 이미 끝났다.
+  const payload: ReviewNotice["payload"] = { logKind: outdoor ? "outdoor" : "indoor", logId, routeName: "", grade: "" };
   try {
-    const payload: ReviewNotice["payload"] = { logKind: outdoor ? "outdoor" : "indoor", logId, routeName: "", grade: "" };
     if (outdoor) {
       const { data: r } = await admin
         .from("outdoor_routes")
@@ -93,6 +95,14 @@ export async function reviewCompletion(kind: LogKind, logId: string, decision: "
   } catch (e) {
     console.error("[reviewCompletion] 처리는 됐지만 회원 안내를 만들지 못함:", e);
   }
+
+  const route = payload.routeName ? `${payload.routeName} (${payload.grade})` : "완등 기록";
+  after(() => sendPush(admin, [profileId], "review", {
+    title: decision === "approve" ? "완등이 인증됐어요" : "완등 인증이 반려됐어요",
+    body: decision === "approve" ? `${route}${payload.points ? ` · +${payload.points.toLocaleString("ko-KR")}점` : ""}` : `${route} · 기록을 확인해 주세요`,
+    url: outdoor ? "/exercise/outdoor" : "/exercise",
+    tag: `review-${logId}`,
+  }));
 
   revalidatePath("/admin/completions");
   return { ok: true };

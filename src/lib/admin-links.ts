@@ -7,6 +7,7 @@ export const ADMIN_LINKS = [
   { key: "completions", href: "/admin/completions", label: "완등관리" },
   { key: "challenges", href: "/admin/challenges", label: "챌린지관리" },
   { key: "notices", href: "/admin/notices", label: "공지관리" },
+  { key: "push", href: "/admin/push", label: "알림관리" },
   { key: "events", href: "/admin/events", label: "이벤트관리" },
   { key: "board", href: "/admin/board", label: "게시판관리" },
   { key: "seasons", href: "/admin/seasons", label: "시즌관리" },

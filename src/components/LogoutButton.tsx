@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { turnOffPush } from "@/lib/push/device";
 import { createClient } from "@/lib/supabase/client";
 
 type LogoutButtonProps = {
@@ -13,6 +14,8 @@ export function LogoutButton({ className, children, variant = "link" }: LogoutBu
   const router = useRouter();
 
   async function handleLogout() {
+    // 이 기기로 이전 회원의 알림이 가지 않게 끈다. 오래 걸려도 로그아웃은 막지 않는다
+    await Promise.race([turnOffPush().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/");
