@@ -11,8 +11,8 @@ import { ClimberPicker } from "./ClimberPicker";
 import { NoticeScene } from "./NoticeScene";
 import { Pill, Scene, sceneButton } from "./Scene";
 
-/** 키오스크, 로그인, 관리자, 상점, 게임 화면에서는 띄우지 않는다. */
-const QUIET = ["/attendance", "/login", "/member/register", "/admin", "/shop", "/games"];
+/** 키오스크, 로그인, 관리자, 게임 화면에서는 띄우지 않는다. */
+const QUIET = ["/attendance", "/login", "/member/register", "/admin", "/games"];
 const RECHECK_MS = 60_000;
 const RECHECK_EVENT = "gamification-recheck";
 

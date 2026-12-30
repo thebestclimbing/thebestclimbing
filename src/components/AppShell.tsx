@@ -90,7 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { alive = false; };
   }, [pathname]);
 
-  if (under(pathname, "/shop") || under(pathname, "/games/speed-climbing")) return <>{children}</>;
+  if (under(pathname, "/games/speed-climbing")) return <>{children}</>;
 
   const isHome = pathname === "/";
   const showTabBar = TAB_PAGES.includes(pathname);
