@@ -1,7 +1,7 @@
 // 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreTier } from "./evaluate.ts";
+import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreRange, scoreTier } from "./evaluate.ts";
 
 let seq = 0;
 const log = (o = {}) => {
@@ -119,7 +119,10 @@ test("관리자 입력 검증", () => {
 });
 
 test("점수 칭호 경계값", () => {
-  assert.deepEqual([0, 1, 29, 30, 99, 100, 199, 200].map(scoreTier), [0, 1, 1, 2, 2, 3, 3, 4]);
+  assert.deepEqual([0, 1, 29, 30, 99, 100, 199, 200].map((p) => scoreTier(p, false)), [0, 1, 1, 2, 2, 3, 3, 4]);
+  assert.deepEqual([0, 1, 299, 300, 1499, 1500, 4999, 5000].map((p) => scoreTier(p, true)), [0, 1, 1, 2, 2, 3, 3, 4]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((t) => scoreRange(t, false)), ["0점", "1~29점", "30~99점", "100~199점", "200점 이상"]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((t) => scoreRange(t, true)), ["0점", "1~299점", "300~1,499점", "1,500~4,999점", "5,000점 이상"]);
 });
 
 test("판정 근거: 조건에 맞는 기록만 돌려준다", () => {

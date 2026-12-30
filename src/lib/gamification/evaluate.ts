@@ -299,15 +299,28 @@ export function parseCondition(input: unknown): ChallengeCondition {
   }
 }
 
-/** 점수 칭호: 현재 시즌 센터랭크 점수로 정해진다. */
+/**
+ * 점수 칭호: 현재 시즌 센터랭크 점수로 정해진다.
+ * min은 코스당 한 번만 점수를 주던 시즌(2026년까지), stackedMin은 완등마다 쌓는 시즌의 기준
+ */
 export const SCORE_TITLES = [
-  { tier: 0, title: "몸 푸는 중", min: 0, range: "0점" },
-  { tier: 1, title: "초크 묻힌 자", min: 1, range: "1~29점" },
-  { tier: 2, title: "벽이랑 친구", min: 30, range: "30~99점" },
-  { tier: 3, title: "인간 껌딱지", min: 100, range: "100~199점" },
-  { tier: 4, title: "벽의 지배자", min: 200, range: "200점 이상" },
+  { tier: 0, title: "몸 푸는 중", min: 0, stackedMin: 0 },
+  { tier: 1, title: "초크 묻힌 자", min: 1, stackedMin: 1 },
+  { tier: 2, title: "벽이랑 친구", min: 30, stackedMin: 300 },
+  { tier: 3, title: "인간 껌딱지", min: 100, stackedMin: 1500 },
+  { tier: 4, title: "벽의 지배자", min: 200, stackedMin: 5000 },
 ] as const;
 
-export function scoreTier(point: number): number {
-  return SCORE_TITLES.reduce((tier, t) => (point >= t.min ? t.tier : tier), 0);
+const titleMin = (tier: number, stacked: boolean): number => SCORE_TITLES[tier][stacked ? "stackedMin" : "min"];
+
+export function scoreTier(point: number, stacked: boolean): number {
+  return SCORE_TITLES.reduce((tier, t) => (point >= titleMin(t.tier, stacked) ? t.tier : tier), 0);
+}
+
+/** 화면에 보여줄 점수 범위. 예: "300~1,499점" */
+export function scoreRange(tier: number, stacked: boolean): string {
+  const min = titleMin(tier, stacked);
+  if (tier === SCORE_TITLES.length - 1) return `${min.toLocaleString("ko-KR")}점 이상`;
+  const max = titleMin(tier + 1, stacked) - 1;
+  return max === min ? `${min}점` : `${min.toLocaleString("ko-KR")}~${max.toLocaleString("ko-KR")}점`;
 }

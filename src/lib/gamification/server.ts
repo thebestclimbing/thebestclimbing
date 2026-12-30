@@ -257,10 +257,10 @@ export async function seasonPoints(admin: Admin, type: RankType): Promise<Map<st
   return loadSeasonPoints(admin, type, seasonId);
 }
 
-/** 이번 시즌 센터랭크 점수 (순위와 같은 기준) */
-export async function memberSeasonPoint(admin: Admin, profileId: string): Promise<number> {
+/** 이번 시즌 센터랭크 점수로 받은 점수 칭호 (순위와 같은 기준). stacked는 어느 기준표를 쓰는 시즌인지 */
+export async function memberScoreTier(admin: Admin, profileId: string): Promise<{ tier: number; stacked: boolean }> {
   const seasonId = await currentSeasonId(admin, "indoor");
-  if (!seasonId) return 0;
+  if (!seasonId) return { tier: 0, stacked: true };
   const [logs, points, stacked] = await Promise.all([
     fetchAll<{ route_id: string; round_trip_count: number }>((a, b) =>
       admin.from("exercise_logs").select("route_id, round_trip_count").eq("profile_id", profileId).eq("season_id", seasonId).eq("is_completed", true).order("id").range(a, b)
@@ -268,7 +268,8 @@ export async function memberSeasonPoint(admin: Admin, profileId: string): Promis
     loadSeasonPoints(admin, "indoor", seasonId),
     isStackedSeason(admin, seasonId),
   ]);
-  return totalScore(scoreByRoute(logs.map((l) => ({ routeId: l.route_id, roundTrips: l.round_trip_count })), points, stacked));
+  const point = totalScore(scoreByRoute(logs.map((l) => ({ routeId: l.route_id, roundTrips: l.round_trip_count })), points, stacked));
+  return { tier: scoreTier(point, stacked), stacked };
 }
 
 type BadgeRow = {
@@ -301,7 +302,7 @@ export async function getMemberBadges(admin: Admin, ids: string[]): Promise<Reco
 
 /** 시즌이 바뀌어 점수가 내려가면 달고 있던 점수 칭호를 뗀다. */
 export async function dropStaleScoreTitle(admin: Admin, profileId: string, tier: number | null): Promise<void> {
-  if (tier == null || tier <= scoreTier(await memberSeasonPoint(admin, profileId))) return;
+  if (tier == null || tier <= (await memberScoreTier(admin, profileId)).tier) return;
   await admin.from("profiles").update({ title_score_tier: null }).eq("id", profileId).eq("title_score_tier", tier);
 }
 

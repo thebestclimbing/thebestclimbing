@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import { Climber } from "@/components/gamification/Climber";
 import { card, Tag } from "@/components/ui/kit";
-import { SCORE_TITLES, scoreTier } from "@/lib/gamification/evaluate";
-import { evaluateMember, getMemberBadges, memberSeasonPoint } from "@/lib/gamification/server";
+import { SCORE_TITLES, scoreRange } from "@/lib/gamification/evaluate";
+import { evaluateMember, getMemberBadges, memberScoreTier } from "@/lib/gamification/server";
 import ExerciseTabs from "../ExerciseTabs";
 import ChallengeBoard from "./ChallengeBoard";
 import { challengeDetails } from "./details";
@@ -17,13 +17,12 @@ export default async function ChallengesPage() {
   if (!user) redirect("/login?next=/exercise/challenges");
 
   const admin = createAdminClient();
-  const [evaluation, badges, point] = await Promise.all([
+  const [evaluation, badges, { tier, stacked }] = await Promise.all([
     evaluateMember(admin, user.id),
     getMemberBadges(admin, [user.id]),
-    memberSeasonPoint(admin, user.id),
+    memberScoreTier(admin, user.id),
   ]);
   const { states } = evaluation;
-  const tier = scoreTier(point);
   const worn = badges[user.id];
   const achieved = states.filter((s) => s.achieved).length;
 
@@ -54,7 +53,7 @@ export default async function ChallengesPage() {
                 <ChallengeBadge badgeKey={`score${t.tier}`} title="" achieved={got} className="w-[52px] md:mb-1 md:w-[124px]" />
                 <div className="min-w-0 flex-1">
                   <p className={`text-[15px] font-semibold md:text-[14px] ${got ? "text-[var(--chalk)]" : "text-[#4b5a52]"}`}>{t.title}</p>
-                  <p className="mt-0.5 text-[13px] text-[var(--chalk-muted)] md:text-[12px]">{t.range}</p>
+                  <p className="mt-0.5 text-[13px] text-[var(--chalk-muted)] md:text-[12px]">{scoreRange(t.tier, stacked)}</p>
                 </div>
                 {t.tier === tier && <span className="md:mt-1.5"><Tag>지금</Tag></span>}
               </li>
