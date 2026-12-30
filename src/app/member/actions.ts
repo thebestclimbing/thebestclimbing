@@ -3,10 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { scoreTier } from "@/lib/gamification/evaluate";
 import { isEmailOrEmpty, loginEmail, loginPassword, visibleEmail } from "@/lib/member-auth";
 import { phoneDigits } from "@/lib/reservation";
-import { memberSeasonPoint, requestResync, revokeBrokenChallenges } from "@/lib/gamification/server";
+import { memberScoreTier, requestResync, revokeBrokenChallenges } from "@/lib/gamification/server";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -108,7 +107,7 @@ export async function setTitle(choice: { challengeId: string } | { scoreTier: nu
     values.title_challenge_id = choice.challengeId;
   } else if (choice) {
     const tier = choice.scoreTier;
-    if (!Number.isInteger(tier) || tier < 0 || tier > scoreTier(await memberSeasonPoint(admin, id))) {
+    if (!Number.isInteger(tier) || tier < 0 || tier > (await memberScoreTier(admin, id)).tier) {
       return { ok: false, error: "아직 받지 않은 칭호예요." };
     }
     values.title_score_tier = tier;
