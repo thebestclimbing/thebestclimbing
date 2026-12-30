@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Award, ChevronLeft, House, MessageSquare, Plus, Trophy, UserRound } from "lucide-react";
 import { AdminMenu, IsAdminContext } from "@/components/AdminMenu";
 import { MemberAvatar } from "@/components/gamification/MemberBadge";
+import "@/lib/install-prompt";
 import { newLogHref } from "@/lib/new-log-href";
 import { createClient } from "@/lib/supabase/client";
 

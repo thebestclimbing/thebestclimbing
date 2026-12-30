@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyPublished } from "@/lib/push/titles";
 import { requireAdmin } from "@/lib/require-admin";
 import { BADGE_NAMES } from "@/lib/gamification/art";
 import { parseCondition } from "@/lib/gamification/evaluate";
@@ -61,10 +62,12 @@ export async function saveChallenge(input: ChallengeInput): Promise<ActionResult
     updated_at: now.toISOString(),
   };
 
+  const opensNow = publishAt !== null && new Date(publishAt) <= now;
   if (!input.id) {
     const { data: last } = await admin.from("challenges").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
-    const { error } = await admin.from("challenges").insert({ ...values, sort_order: (last?.sort_order ?? 0) + 1 });
+    const { data: created, error } = await admin.from("challenges").insert({ ...values, sort_order: (last?.sort_order ?? 0) + 1 }).select("id").single();
     if (error) return { ok: false, error: error.message };
+    if (opensNow) notifyPublished(admin, { id: created.id, title });
   } else {
     const [{ data: current }, { count }] = await Promise.all([
       admin.from("challenges").select("condition, publish_at").eq("id", input.id).maybeSingle(),
@@ -80,6 +83,7 @@ export async function saveChallenge(input: ChallengeInput): Promise<ActionResult
     if (live && publishAt && new Date(publishAt) <= now && !conditionChanged) values.publish_at = current.publish_at;
     const { error } = await admin.from("challenges").update(values).eq("id", input.id);
     if (error) return { ok: false, error: error.message };
+    if (opensNow && !live) notifyPublished(admin, { id: input.id, title });
   }
   revalidatePath("/admin/challenges");
   return { ok: true };

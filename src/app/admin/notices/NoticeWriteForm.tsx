@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { pushNotice } from "../push/actions";
 import { area, button, card, chip, ErrorText, field, fieldLabel, pill } from "@/components/ui/kit";
 import {
   DispatchManager,
@@ -41,6 +42,7 @@ export function NoticeWriteForm({
     notice?.notice_type ?? "센터공지"
   );
   const [dispatches, setDispatches] = useState<DispatchEntry[]>(initialDispatches);
+  const [push, setPush] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(notice?.id);
@@ -132,12 +134,16 @@ export function NoticeWriteForm({
         if (dispatchErrMsg) {
           setLoading(false);
           alert(
-            `공지는 저장되었으나 배차 등록 중 오류가 발생했습니다: ${dispatchErrMsg}\n수정 화면에서 다시 시도해주세요.`
+            `공지는 저장되었으나 배차 등록 중 오류가 발생했습니다: ${dispatchErrMsg}\n수정 화면에서 다시 시도해주세요.${push ? "\n알림은 보내지 않았으니 배차를 고친 뒤 알림 관리에서 보내 주세요." : ""}`
           );
           router.push(`/admin/notices/${inserted.id}/edit`);
           router.refresh();
           return;
         }
+      }
+      if (push) {
+        const res = await pushNotice(inserted.id).catch(() => ({ ok: false as const, error: "연결이 끊겼습니다." }));
+        if (!res.ok) alert(`공지는 저장되었으나 알림을 보내지 못했습니다: ${res.error}`);
       }
     }
     setLoading(false);
@@ -159,6 +165,12 @@ export function NoticeWriteForm({
         <input type="checkbox" checked={popupYn === "Y"} onChange={(e) => setPopupYn(e.target.checked ? "Y" : "N")} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
         처음 접속할 때 팝업으로 보여주기
       </label>
+      {!isEdit && (
+        <label className={`${card} flex min-h-[56px] cursor-pointer items-center gap-3 px-[18px] py-3 text-[14px] text-[var(--chalk)]`}>
+          <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+          알림을 켠 회원에게 휴대폰 알림 보내기
+        </label>
+      )}
       {noticeType === "등반공지" && <DispatchManager availableVehicles={vehicles} availableMembers={members} dispatches={dispatches} onChange={setDispatches} />}
       <ErrorText>{error}</ErrorText>
       <button type="submit" disabled={loading} className={button.primary}>{loading ? "저장 중..." : "저장하기"}</button>

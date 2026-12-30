@@ -1,5 +1,6 @@
 import { getTodayISOKST } from "@/lib/date";
 import { evaluateMember, syncChallenges, type Admin } from "@/lib/gamification/server";
+import { notifyTitles } from "@/lib/push/titles";
 import type { ChallengeView } from "@/lib/gamification/types";
 import type { ClimberType } from "@/types/database";
 
@@ -44,6 +45,7 @@ export async function recordAttendance(
     ]);
     result.monthCount = count ?? null;
     if ("gained" in evaluation) result.achievements = evaluation.gained as ChallengeView[];
+    notifyTitles(admin, profileId, result.achievements.map((c) => c.title));
     const monthly = evaluation.states.find((s) => s.badgeKey === "b04" && !s.achieved);
     if (monthly) result.monthly = { title: monthly.title, badgeKey: monthly.badgeKey, current: monthly.progress.current, target: monthly.progress.target };
   } catch (e) {
