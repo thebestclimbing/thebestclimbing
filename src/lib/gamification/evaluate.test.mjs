@@ -1,7 +1,7 @@
 // 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreRange, scoreTier } from "./evaluate.ts";
+import { availableRouteIds, challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreRange, scoreTier } from "./evaluate.ts";
 
 let seq = 0;
 const log = (o = {}) => {
@@ -136,4 +136,31 @@ test("판정 근거: 조건에 맞는 기록만 돌려준다", () => {
   assert.deepEqual(ids({ type: "first_ascent", count: 1 }, logs, { firstAscentRouteIds: ["d"] }), ["d"]);
   assert.deepEqual(ids({ type: "persistent", attempts: 3 }, [log({ routeId: "a" }), log({ routeId: "b", status: "none", attempts: 2 }), log({ routeId: "b" }), log({ routeId: "b" })]), ["b", "b"]);
   assert.deepEqual(ids({ type: "attendance_month", count: 1 }, logs), []);
+});
+
+test("진행할 수 있는 코스: 조건에 맞고 보관되지 않은 남은 코스만 쉬운 순서로", () => {
+  const route = (id, grade, o = {}) => ({ id, grade, wallType: "vertical", archived: false, ...o });
+  const routes = [route("r3", "11b"), route("r1", "10a"), route("r2", "11a", { wallType: "overhang" }), route("r4", "10b"), route("old", "10a", { archived: true })];
+  const logs = [log(), log({ routeId: "r3", status: "none", progress: 20, attempts: 2 }), log({ routeId: "r4", status: "rejected", attempts: 4 })];
+  const pick = (condition, claimed = []) => availableRouteIds(condition, logs, routes, new Set(claimed));
+  assert.deepEqual(pick({ type: "routes_all", routeIds: ["r1", "r3", "old"] }), ["r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3 }), ["r4", "r2", "r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3, gradeMin: "11a" }), ["r2", "r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3, wallTypes: ["overhang"] }), ["r2"]);
+  assert.deepEqual(pick({ type: "tried_routes", count: 10 }), ["r2"]);
+  assert.deepEqual(pick({ type: "persistent", attempts: 7 }), ["r4", "r3", "r2"]);
+  assert.deepEqual(pick({ type: "first_ascent", count: 1 }, ["r1", "r4"]), ["r2", "r3"]);
+  assert.equal(pick({ type: "near_miss", remaining: 3, count: 3 }), null);
+  assert.equal(pick({ type: "attendance_month", count: 12 }), null);
+});
+
+test("끈기 진행도: 못 받았으면 완등 전 코스의 최다 도전 수, 완등 전에는 한 칸을 남긴다", () => {
+  const c = { type: "persistent", attempts: 7 };
+  const fail = (attempts, o = {}) => log({ routeId: "r2", status: "none", progress: 10, attempts, ...o });
+  assert.deepEqual(run(c, [fail(2), fail(4), fail(3, { routeId: "r3" })]), { current: 6, target: 7, achieved: false });
+  assert.deepEqual(run(c, [fail(20)]), { current: 6, target: 7, achieved: false });
+  // 이미 쉽게 완등한 코스로는 더 채울 수 없다
+  assert.deepEqual(run(c, [log()]), { current: 0, target: 7, achieved: false });
+  assert.deepEqual(run(c, [fail(6), log({ routeId: "r2" })]), { current: 7, target: 7, achieved: true });
+  assert.deepEqual(challengeLogs(c, ctx([log(), fail(2)])).map((l) => l.routeId), ["r2"]);
 });

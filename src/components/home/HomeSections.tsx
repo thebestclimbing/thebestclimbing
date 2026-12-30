@@ -72,7 +72,7 @@ export function ChallengeSection({ challenges }: { challenges: ChallengeState[] 
       <SectionTitle href="/exercise/challenges">도전 중인 챌린지</SectionTitle>
       <div className="grid gap-4 md:grid-cols-2">
         {challenges.map((c, i) => (
-          <Link key={c.id} href="/exercise/challenges" className={`${card} items-center gap-4 p-3.5 md:p-[18px] ${i > 0 ? "hidden md:flex" : "flex"}`}>
+          <Link key={c.id} href={`/exercise/challenges?open=${c.id}`} className={`${card} items-center gap-4 p-3.5 md:p-[18px] ${i > 0 ? "hidden md:flex" : "flex"}`}>
             <ChallengeBadge badgeKey={c.badgeKey} title={c.title} className="w-[66px] md:w-[84px]" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold text-[var(--chalk)] md:text-[17px]">{c.title}</span>

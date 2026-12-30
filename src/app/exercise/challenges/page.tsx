@@ -6,7 +6,7 @@ import { ChallengeBadge } from "@/components/gamification/ChallengeBadge";
 import { Climber } from "@/components/gamification/Climber";
 import { card, Tag } from "@/components/ui/kit";
 import { SCORE_TITLES, scoreRange } from "@/lib/gamification/evaluate";
-import { evaluateMember, getMemberBadges, memberScoreTier } from "@/lib/gamification/server";
+import { evaluateMember, getMemberBadges, loadClaimedRouteIds, memberScoreTier } from "@/lib/gamification/server";
 import ExerciseTabs from "../ExerciseTabs";
 import ChallengeBoard from "./ChallengeBoard";
 import { challengeDetails } from "./details";
@@ -23,6 +23,9 @@ export default async function ChallengesPage() {
     memberScoreTier(admin, user.id),
   ]);
   const { states } = evaluation;
+  // 첫 완등 챌린지에 아직 도전 중일 때만 전체 완등 기록을 읽는다
+  const needsClaimed = states.some((s) => !s.achieved && evaluation.evidence.get(s.id)?.condition.type === "first_ascent");
+  const details = challengeDetails(evaluation, needsClaimed ? await loadClaimedRouteIds(admin) : new Set());
   const worn = badges[user.id];
   const achieved = states.filter((s) => s.achieved).length;
 
@@ -41,7 +44,7 @@ export default async function ChallengesPage() {
         </div>
         <Climber type={worn?.climberType} pose="wave" className="hidden h-[148px] w-auto shrink-0 md:block" />
       </section>
-      <ChallengeBoard states={states} details={challengeDetails(evaluation)} />
+      <ChallengeBoard states={states} details={details} />
       <section className={`${card} mt-5 p-[18px] md:p-7`}>
         <h2 className="text-[18px] font-semibold text-[var(--chalk)]">점수 칭호</h2>
         <p className="mb-2 mt-1 text-[13px] text-[#4b5a52] md:mb-5">점수를 쌓으면 자동으로 받아요. 시즌이 바뀌면 다시 시작해요.</p>
