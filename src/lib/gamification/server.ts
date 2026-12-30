@@ -12,7 +12,7 @@ import {
   markRepeats,
   scoreTier,
   SCORE_TITLES,
-  type ConditionType,
+  type ChallengeCondition,
   type EvalContext,
   type EvalLog,
 } from "./evaluate";
@@ -109,6 +109,19 @@ async function loadFirstAscents(admin: Admin, profileId: string, logs: EvalLog[]
   return routeIds.filter((id) => first.get(id) === profileId);
 }
 
+/** 누구든 완등했거나 인증을 기다리는 코스. 첫 완등을 노릴 수 있는 코스를 고를 때 쓴다. */
+export async function loadClaimedRouteIds(admin: Admin): Promise<Set<string>> {
+  const rows = await fetchAll<{ route_id: string }>((a, b) =>
+    admin
+      .from("exercise_logs")
+      .select("route_id")
+      .or("is_completed.eq.true,completion_requested.eq.true")
+      .order("id")
+      .range(a, b)
+  );
+  return new Set(rows.map((r) => r.route_id));
+}
+
 const toView = (c: Challenge): ChallengeView => ({
   id: c.id,
   title: c.title,
@@ -124,8 +137,8 @@ export type Evaluation = {
   ownedIds: Set<string>;
   logs: MemberLog[];
   routes: RouteInfo[];
-  /** 달성한 챌린지마다 근거가 된 기록 */
-  evidence: Map<string, { type: ConditionType; logs: EvalLog[] }>;
+  /** 챌린지마다 지금까지 인정된 기록 */
+  evidence: Map<string, { condition: ChallengeCondition; logs: EvalLog[] }>;
 };
 
 /**
@@ -166,8 +179,7 @@ export async function evaluateMember(admin: Admin, profileId: string): Promise<E
     const progress = evaluateCondition(c.condition, ctx);
     return { ...toView(c), achieved: progress.achieved, progress };
   });
-  const achieved = new Set(states.filter((s) => s.achieved).map((s) => s.id));
-  const evidence = new Map(challenges.filter((c) => achieved.has(c.id)).map((c) => [c.id, { type: c.condition.type, logs: challengeLogs(c.condition, ctx) }]));
+  const evidence = new Map(challenges.map((c) => [c.id, { condition: c.condition, logs: challengeLogs(c.condition, ctx) }]));
   return { states, ownedIds: new Set((ownedRows ?? []).map((r) => r.challenge_id as string)), logs, routes, evidence };
 }
 

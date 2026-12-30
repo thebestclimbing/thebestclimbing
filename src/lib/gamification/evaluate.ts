@@ -191,6 +191,44 @@ export function challengeLogs(condition: ChallengeCondition, ctx: EvalContext): 
   }
 }
 
+export type CandidateRoute = { id: string; wallType: string; grade: string; archived: boolean };
+
+/**
+ * 아직 못 받은 챌린지를 채울 수 있는 코스. 쉬운 코스부터, 끈기 챌린지는 많이 도전한 코스부터.
+ * 코스와 상관없거나 일부러 권하지 않는 조건은 null.
+ * claimedRouteIds: 누구든 이미 완등한 코스 (첫 완등 챌린지에만 쓴다)
+ */
+export function availableRouteIds(
+  condition: ChallengeCondition,
+  logs: EvalLog[],
+  routes: CandidateRoute[],
+  claimedRouteIds: ReadonlySet<string>
+): string[] | null {
+  const byRoute = new Map<string, EvalLog[]>();
+  for (const log of logs) byRoute.set(log.routeId, [...(byRoute.get(log.routeId) ?? []), log]);
+  const done = collectStamps(logs);
+  const tries = (r: CandidateRoute) => totalAttempts(byRoute.get(r.id) ?? []);
+  const open = routes.filter((r) => !r.archived).sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade));
+  const pick = (match: (r: CandidateRoute) => boolean) => open.filter(match).map((r) => r.id);
+  switch (condition.type) {
+    case "routes_all":
+      return pick((r) => !done.has(r.id) && condition.routeIds.includes(r.id));
+    case "completed_routes":
+      return pick((r) => !done.has(r.id) && inGradeRange(r.grade, condition) && (!condition.wallTypes?.length || condition.wallTypes.includes(r.wallType)));
+    case "tried_routes":
+      return pick((r) => !byRoute.has(r.id));
+    case "persistent":
+      return open.filter((r) => !done.has(r.id)).sort((a, b) => tries(b) - tries(a)).map((r) => r.id);
+    case "first_ascent":
+      return pick((r) => !claimedRouteIds.has(r.id));
+    case "same_route_streak":
+    case "wall_streak":
+    case "near_miss":
+    case "attendance_month":
+      return null;
+  }
+}
+
 export function evaluateCondition(condition: ChallengeCondition, ctx: EvalContext): Progress {
   const result = (current: number, target: number, reached = current): Progress => {
     const goal = Math.max(1, target);

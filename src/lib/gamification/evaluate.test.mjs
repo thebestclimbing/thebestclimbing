@@ -1,7 +1,7 @@
 // 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreRange, scoreTier } from "./evaluate.ts";
+import { availableRouteIds, challengeLogs, collectStamps, evaluateCondition, gradeRank, isFullClimb, logStatus, markRepeats, parseCondition, scoreRange, scoreTier } from "./evaluate.ts";
 
 let seq = 0;
 const log = (o = {}) => {
@@ -136,4 +136,20 @@ test("판정 근거: 조건에 맞는 기록만 돌려준다", () => {
   assert.deepEqual(ids({ type: "first_ascent", count: 1 }, logs, { firstAscentRouteIds: ["d"] }), ["d"]);
   assert.deepEqual(ids({ type: "persistent", attempts: 3 }, [log({ routeId: "a" }), log({ routeId: "b", status: "none", attempts: 2 }), log({ routeId: "b" }), log({ routeId: "b" })]), ["b", "b"]);
   assert.deepEqual(ids({ type: "attendance_month", count: 1 }, logs), []);
+});
+
+test("진행할 수 있는 코스: 조건에 맞고 보관되지 않은 남은 코스만 쉬운 순서로", () => {
+  const route = (id, grade, o = {}) => ({ id, grade, wallType: "vertical", archived: false, ...o });
+  const routes = [route("r3", "11b"), route("r1", "10a"), route("r2", "11a", { wallType: "overhang" }), route("r4", "10b"), route("old", "10a", { archived: true })];
+  const logs = [log(), log({ routeId: "r3", status: "none", progress: 20, attempts: 2 }), log({ routeId: "r4", status: "rejected", attempts: 4 })];
+  const pick = (condition, claimed = []) => availableRouteIds(condition, logs, routes, new Set(claimed));
+  assert.deepEqual(pick({ type: "routes_all", routeIds: ["r1", "r3", "old"] }), ["r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3 }), ["r4", "r2", "r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3, gradeMin: "11a" }), ["r2", "r3"]);
+  assert.deepEqual(pick({ type: "completed_routes", count: 3, wallTypes: ["overhang"] }), ["r2"]);
+  assert.deepEqual(pick({ type: "tried_routes", count: 10 }), ["r2"]);
+  assert.deepEqual(pick({ type: "persistent", attempts: 7 }), ["r4", "r3", "r2"]);
+  assert.deepEqual(pick({ type: "first_ascent", count: 1 }, ["r1", "r4"]), ["r2", "r3"]);
+  assert.equal(pick({ type: "near_miss", remaining: 3, count: 3 }), null);
+  assert.equal(pick({ type: "attendance_month", count: 12 }), null);
 });
