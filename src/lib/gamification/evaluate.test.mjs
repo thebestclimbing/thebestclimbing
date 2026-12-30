@@ -153,3 +153,14 @@ test("진행할 수 있는 코스: 조건에 맞고 보관되지 않은 남은 �
   assert.equal(pick({ type: "near_miss", remaining: 3, count: 3 }), null);
   assert.equal(pick({ type: "attendance_month", count: 12 }), null);
 });
+
+test("끈기 진행도: 못 받았으면 완등 전 코스의 최다 도전 수, 완등 전에는 한 칸을 남긴다", () => {
+  const c = { type: "persistent", attempts: 7 };
+  const fail = (attempts, o = {}) => log({ routeId: "r2", status: "none", progress: 10, attempts, ...o });
+  assert.deepEqual(run(c, [fail(2), fail(4), fail(3, { routeId: "r3" })]), { current: 6, target: 7, achieved: false });
+  assert.deepEqual(run(c, [fail(20)]), { current: 6, target: 7, achieved: false });
+  // 이미 쉽게 완등한 코스로는 더 채울 수 없다
+  assert.deepEqual(run(c, [log()]), { current: 0, target: 7, achieved: false });
+  assert.deepEqual(run(c, [fail(6), log({ routeId: "r2" })]), { current: 7, target: 7, achieved: true });
+  assert.deepEqual(challengeLogs(c, ctx([log(), fail(2)])).map((l) => l.routeId), ["r2"]);
+});

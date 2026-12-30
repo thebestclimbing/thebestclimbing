@@ -175,8 +175,13 @@ export function challengeLogs(condition: ChallengeCondition, ctx: EvalContext): 
       return longestStreak(ctx.logs, (l) => (inGradeRange(l.grade, condition) ? l.routeId : null));
     case "wall_streak":
       return longestStreak(ctx.logs, (l) => (condition.wallTypes.includes(l.wallType) ? "match" : null));
-    case "persistent":
-      return hardestWonLogs(ctx.logs);
+    case "persistent": {
+      const won = hardestWonLogs(ctx.logs);
+      if (totalAttempts(won) >= condition.attempts) return won;
+      // 아직 못 받았으면 앞으로 채울 수 있는, 완등 전 코스의 도전을 근거로 삼는다
+      const done = collectStamps(ctx.logs);
+      return ctx.logs.filter((l) => !done.has(l.routeId));
+    }
     case "tried_routes":
       return ctx.logs;
     case "near_miss":
@@ -247,8 +252,14 @@ export function evaluateCondition(condition: ChallengeCondition, ctx: EvalContex
     case "wall_streak":
     case "near_miss":
       return result(logs.length, condition.count);
-    case "persistent":
-      return result(totalAttempts(logs), condition.attempts);
+    case "persistent": {
+      const won = totalAttempts(hardestWonLogs(ctx.logs));
+      if (won >= condition.attempts) return result(won, condition.attempts);
+      const tries = new Map<string, number>();
+      for (const l of logs) tries.set(l.routeId, (tries.get(l.routeId) ?? 0) + totalAttempts([l]));
+      // 완등해야 받으므로 아무리 많이 도전해도 마지막 한 칸은 남겨 둔다
+      return result(Math.min(Math.max(0, ...tries.values()), condition.attempts - 1), condition.attempts, won);
+    }
     case "first_ascent":
       return result(ctx.firstAscentRouteIds.length, condition.count);
     case "attendance_month": {

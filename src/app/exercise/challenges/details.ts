@@ -38,7 +38,7 @@ const HEADINGS: Record<ConditionType, string | null> = {
 function note(type: ConditionType, logs: EvalLog[]): string {
   switch (type) {
     case "persistent":
-      return `${totalAttempts(logs)}번 도전 끝에 완등`;
+      return `${totalAttempts(logs)}번 ${logs.some((l) => countsAsStamp(l.status)) ? "도전 끝에 완등" : "도전 중"}`;
     case "same_route_streak":
     case "wall_streak":
       return `${logs.length}번 기록`;
