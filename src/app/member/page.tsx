@@ -62,7 +62,7 @@ export default async function MemberPage() {
     <div className="mx-auto max-w-[1080px] pb-6 md:py-9">
       <h1 className="sr-only">마이</h1>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-x-[30px]">
-        <MemberClimberCard name={profile.name} climberType={badge?.climberType ?? null} title={badge?.title ?? null} />
+        <MemberClimberCard name={profile.name} climberType={badge?.climberType ?? null} look={badge?.look ?? {}} title={badge?.title ?? null} />
         <div className="flex flex-col gap-4 md:gap-2.5">
           <MembershipCard start={profile.membership_start} end={profile.membership_end} paused={profile.membership_paused === true} />
 

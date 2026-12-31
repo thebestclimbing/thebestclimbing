@@ -74,7 +74,7 @@ export default async function MemberProfilePage({ params, searchParams }: {
       <section className={`${card} p-[18px] md:p-[22px]`}>
         <div className="relative h-[180px] overflow-hidden rounded-[20px] bg-[#9ed9ae] md:h-[300px]">
           <Image src="/gamification/wall.webp" alt="" fill priority unoptimized sizes="(min-width: 768px) 500px, 100vw" className="object-cover object-[50%_100%]" />
-          <Climber type={badge?.climberType} pose="cheer" className="absolute bottom-2.5 left-1/2 h-[154px] w-auto -translate-x-1/2 md:bottom-4 md:h-[256px]" />
+          <Climber type={badge?.climberType} look={badge?.look} pose="cheer" className="absolute bottom-2.5 left-1/2 h-[154px] w-auto -translate-x-1/2 md:bottom-4 md:h-[256px]" />
         </div>
         <h1 className="mt-3 text-center font-display text-[25px] leading-8 text-[var(--chalk)] md:text-[27px]">{profile.name}</h1>
         {badge?.title && <p className="mt-2 text-center text-[14px] text-[#4b5a52]">{badge.title}</p>}

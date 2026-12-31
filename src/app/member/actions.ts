@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isEmailOrEmpty, loginEmail, loginPassword, visibleEmail } from "@/lib/member-auth";
 import { phoneDigits } from "@/lib/reservation";
+import { cleanLook, lookKey, type ClimberLook } from "@/lib/gamification/look";
 import { memberScoreTier, requestResync, revokeBrokenChallenges } from "@/lib/gamification/server";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -17,11 +18,19 @@ async function currentUserId(): Promise<string | null> {
 
 const LOGIN_REQUIRED: ActionResult = { ok: false, error: "로그인이 필요합니다." };
 
-export async function setClimber(type: string): Promise<ActionResult> {
+/** 캐릭터와 부위별 색을 함께 저장한다. */
+export async function setClimber(type: string, look: ClimberLook = {}): Promise<ActionResult> {
   const id = await currentUserId();
   if (!id) return LOGIN_REQUIRED;
   if (type !== "female" && type !== "male") return { ok: false, error: "클라이머를 골라 주세요." };
-  const { error } = await createAdminClient().from("profiles").update({ climber_type: type }).eq("id", id);
+  const admin = createAdminClient();
+  const colors = cleanLook(look);
+  let { error } = await admin.from("profiles").update({ climber_type: type, climber_look: colors }).eq("id", id);
+  // 052 마이그레이션 전에는 색을 저장할 칸이 없다. 색을 고르지 않았다면 캐릭터만 저장한다
+  if (error?.code === "PGRST204") {
+    if (lookKey(colors)) return { ok: false, error: "아직 색을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요." };
+    ({ error } = await admin.from("profiles").update({ climber_type: type }).eq("id", id));
+  }
   if (error) return { ok: false, error: error.message };
   revalidatePath("/member");
   return { ok: true };

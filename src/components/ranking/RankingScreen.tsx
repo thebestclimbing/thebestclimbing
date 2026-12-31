@@ -47,7 +47,7 @@ function Podium({ top, value, href }: { top: Ranked[]; value: (r: Row) => string
         return (
           <li key={place} className="w-full min-w-0 max-w-[111px]">
             <Link href={href(r.id)} className="flex flex-col items-center">
-              <Climber type={r.badge?.climberType} pose={pose} className={`${climber} mb-1 w-auto`} />
+              <Climber type={r.badge?.climberType} look={r.badge?.look} pose={pose} className={`${climber} mb-1 w-auto`} />
               <span className={`${step} flex w-full flex-col items-center rounded-t-[20px] bg-white px-2 pt-2.5 text-center`}>
                 <span className={`font-display text-[26px] leading-7 ${r.rank === 1 ? "text-[var(--primary)]" : "text-[var(--chalk)]"}`}>{r.rank}</span>
                 <span className="mt-1.5 w-full truncate text-[13px] font-medium text-[var(--chalk)]">{r.name}</span>
@@ -119,7 +119,7 @@ export default function RankingScreen({ type, seasons, seasonId, rows, me, logge
               {loggedIn ? (
                 <Link href="/member" aria-label="마이" className="rounded-full border-[3px] border-white">
                   {me?.badge?.climberType
-                    ? <ClimberFace type={me.badge.climberType} className="block h-9 w-9" />
+                    ? <ClimberFace type={me.badge.climberType} look={me.badge.look} className="block h-9 w-9" />
                     : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-muted)] text-[var(--primary)]"><UserRound className="h-5 w-5" aria-hidden /></span>}
                 </Link>
               ) : <Link href="/login" className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[var(--primary)]">로그인</Link>}
@@ -188,7 +188,7 @@ export default function RankingScreen({ type, seasons, seasonId, rows, me, logge
               {me && (
                 <li className="hidden md:block">
                   <Link href={href(me.id)} className="flex min-h-[72px] items-center gap-3 py-2">
-                    <MemberFace type={me.badge?.climberType} name={me.name} />
+                    <MemberFace type={me.badge?.climberType} look={me.badge?.look} name={me.name} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-[var(--chalk)]">나 · {myRank}위</span>
                       <span className="mt-0.5 block text-[13px] text-[var(--chalk-muted)]">{myNote}</span>

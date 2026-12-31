@@ -1,10 +1,11 @@
 /**
  * 캐릭터·스탬프·배지 그림 목록.
  * 디자이너가 준 애셋.png에서 잘라냈다. 교체하려면 public/gamification 아래 같은 이름으로 덮어쓰면 된다.
+ * 완등 모션의 그림은 public/gamification/motions, 움직임은 motion/data.ts 에 있다.
  * 아직 쓰지 않는 그림은 design-assets/gamification 에 있다.
  */
 import type { ClimberType } from "@/types/database";
-import { SCENES, type SceneArt } from "./scenes";
+import { CAPTIONS } from "./captions";
 
 export const CLIMBER_LABELS: Record<ClimberType, { name: string; color: string }> = {
   female: { name: "여자 클라이머", color: "코랄" },
@@ -59,6 +60,15 @@ export const STAMP_NAMES: Record<string, string> = {
   s44: "껌빽",
   s45: "블랙파워",
   s46: "저승길",
+  s47: "꼬랑지",
+  s48: "가자1",
+  s49: "비앤나",
+  s50: "가자2",
+  s51: "껌무지",
+  s52: "사땡",
+  s53: "꺼마따",
+  s54: "껄림픽",
+  s55: "허공오지",
 };
 
 /** 띄어쓰기와 뒤에 붙은 괄호는 무시한다. 예: "어무이(c/d)" -> "어무이" */
@@ -97,7 +107,6 @@ export interface Motion {
   key: string;
   label: string;
   caption: string;
-  scene?: SceneArt;
 }
 
 const DEFAULT_MOTION: Motion = { key: "default", label: "기본 모션", caption: "끝까지 올라간 사람" };
@@ -105,7 +114,7 @@ const DEFAULT_MOTION: Motion = { key: "default", label: "기본 모션", caption
 /** 완등 모션. 코스에 motion_key가 없으면 이름이 같은 장면, 그것도 없으면 캐릭터가 뛰어오르는 기본 모션이 나온다. */
 export const MOTIONS: Record<string, Motion> = {
   default: DEFAULT_MOTION,
-  ...Object.fromEntries(Object.entries(STAMP_NAMES).map(([key, label]) => [key, { key, label, caption: SCENES[key].caption, scene: SCENES[key] }])),
+  ...Object.fromEntries(Object.entries(STAMP_NAMES).map(([key, label]) => [key, { key, label, caption: CAPTIONS[key] }])),
 };
 
 export function routeMotion(motionKey: string | null | undefined, routeName: string): Motion {

@@ -10,10 +10,10 @@ import { climbPoint } from "@/lib/season-score";
 import { sendPush } from "@/lib/push/send";
 import { isStackedSeason } from "@/lib/rankings";
 import { collectStamps, isFullClimb } from "@/lib/gamification/evaluate";
-import { gradeOf, requestResync, revokeBrokenChallenges, syncChallenges, visibleRoutes, type Admin, type RouteInfo } from "@/lib/gamification/server";
+import { getMemberBadges, gradeOf, requestResync, revokeBrokenChallenges, syncChallenges, visibleRoutes, type Admin, type RouteInfo } from "@/lib/gamification/server";
 import type { LogKind, LogResult, SaveLogInput, SaveLogResponse } from "@/lib/gamification/types";
 import { HOLD_COLOR_LABELS, OUTDOOR_LOCATION_LABELS } from "@/types/database";
-import type { ClimberType, HoldColor, OutdoorLocation } from "@/types/database";
+import type { HoldColor, OutdoorLocation } from "@/types/database";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -172,19 +172,20 @@ export async function saveLog(kind: LogKind, input: SaveLogInput): Promise<SaveL
 
   const result: LogResult = {
     kind, logId: saved.id, completed, route, progress, request: requested ? "pending" : "needed",
-    stamp: null, points: null, climberType: null, achievements: [],
+    stamp: null, points: null, climberType: null, look: {}, achievements: [],
   };
   try {
     if (completed && !stacked && (await seasonCertifiedAt(admin, kind, profileId, route.id, saved.season_id))) {
       result.request = "certified";
       if (requested) await admin.from(t.logs).update({ completion_requested: false }).eq("id", saved.id).eq("is_completed", false);
     }
-    const [{ data: profile }, points, sync] = await Promise.all([
-      admin.from("profiles").select("climber_type").eq("id", profileId).single(),
+    const [badges, points, sync] = await Promise.all([
+      getMemberBadges(admin, [profileId]),
       completed && result.request !== "certified" ? routePoint(admin, kind, route.id, saved.season_id) : null,
       kind === "indoor" ? syncChallenges(admin, profileId) : null,
     ]);
-    result.climberType = (profile?.climber_type as ClimberType | null) ?? null;
+    result.climberType = badges[profileId]?.climberType ?? null;
+    result.look = badges[profileId]?.look ?? {};
     result.points = points == null ? null : climbPoint(points, roundTrips, stacked);
     if (sync) {
       result.achievements = sync.gained;

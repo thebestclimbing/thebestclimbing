@@ -5,13 +5,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { requestCompletion } from "@/app/exercise/actions";
 import { routeMotion } from "@/lib/gamification/art";
-import { SCENES } from "@/lib/gamification/scenes";
 import type { LogResult } from "@/lib/gamification/types";
 import { AchievementScene } from "./AchievementScene";
 import { CompletionMotion } from "./CompletionMotion";
 import { recheckGamification } from "./GamificationGate";
+import { MotionStage } from "./MotionStage";
 import { Pill, Scene, sceneButton } from "./Scene";
-import { SceneStage } from "./SceneStage";
 import { StampBadge } from "./StampBadge";
 
 /**
@@ -111,7 +110,7 @@ export function LogResultFlow({ result, onClose, onRetry, homeLink = false }: {
           </>
         }
       >
-        <CompletionMotion motionKey={route.motionKey} routeName={route.name} climberType={result.climberType} className="absolute! inset-0 md:relative! md:h-[min(560px,calc(100dvh-200px))] md:w-full" />
+        <CompletionMotion motionKey={route.motionKey} routeName={route.name} climberType={result.climberType} look={result.look} className="absolute! inset-0 md:relative! md:h-[min(560px,calc(100dvh-200px))] md:w-full" />
         <Pill>{again ? "또 완등" : stamp ? "첫 완등" : "완등"}</Pill>
         <h2 className={`${outlined} md:hidden`}>{route.name}</h2>
       </Scene>
@@ -191,7 +190,7 @@ export function LogResultFlow({ result, onClose, onRetry, homeLink = false }: {
         }
       >
         <div className="absolute inset-0 overflow-hidden md:relative md:h-[380px] md:w-full md:rounded-[20px]">
-          <SceneStage name="missed" scene={SCENES.missed} climberType={result.climberType} />
+          <MotionStage name="missed" climberType={result.climberType} look={result.look} />
         </div>
         <Pill>다음엔 꼭</Pill>
         <h2 className={`${outlined} md:hidden`}>아깝다!</h2>

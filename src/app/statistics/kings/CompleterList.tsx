@@ -5,9 +5,10 @@ import { useState } from "react";
 import { MemberFace } from "@/components/gamification/MemberMark";
 import { button, card, chip } from "@/components/ui/kit";
 import type { Completer } from "@/lib/completers";
+import type { ClimberLook } from "@/lib/gamification/look";
 import type { ClimberType } from "@/types/database";
 
-type Tab = { key: string; label: string; empty: string; rows: (Completer & { climberType: ClimberType | null })[] };
+type Tab = { key: string; label: string; empty: string; rows: (Completer & { climberType: ClimberType | null; look: ClimberLook })[] };
 const PAGE_SIZE = 20;
 
 export default function CompleterList({ tabs }: { tabs: Tab[] }) {
@@ -28,7 +29,7 @@ export default function CompleterList({ tabs }: { tabs: Tab[] }) {
           {tab.rows.slice(0, limit).map((c) => (
             <li key={c.key}>
               <Link href={`/statistics/members/${c.profileId}`} className="flex h-[67px] items-center gap-3">
-                <MemberFace type={c.climberType} name={c.name} />
+                <MemberFace type={c.climberType} look={c.look} name={c.name} />
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">{c.name}</span>
                   <span className="mt-0.5 block truncate text-[13px] text-[var(--chalk-muted)]">{c.routeName}</span>

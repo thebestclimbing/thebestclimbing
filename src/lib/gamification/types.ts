@@ -1,5 +1,6 @@
 import type { ClimberType } from "@/types/database";
 import type { Progress } from "./evaluate";
+import type { ClimberLook } from "./look";
 
 export type ChallengeView = {
   id: string;
@@ -12,7 +13,7 @@ export type ChallengeView = {
 
 export type ChallengeState = ChallengeView & { achieved: boolean; progress: Progress };
 
-export type MemberBadge = { climberType: ClimberType | null; title: string | null; badgeKey: string | null };
+export type MemberBadge = { climberType: ClimberType | null; look: ClimberLook; title: string | null; badgeKey: string | null };
 
 export type SaveLogInput = {
   /** 있으면 수정, 없으면 새 기록 */
@@ -40,6 +41,7 @@ export type LogResult = {
   /** 승인되면 받을 점수. 시즌에 없는 코스거나 더 받을 점수가 없으면 null */
   points: number | null;
   climberType: ClimberType | null;
+  look: ClimberLook;
   achievements: ChallengeView[];
 };
 
@@ -66,7 +68,7 @@ export type ReviewNotice = {
 
 export type MeResponse =
   | { loggedIn: false }
-  | { loggedIn: true; climberType: ClimberType | null; notices: ReviewNotice[]; gained: ChallengeView[] };
+  | { loggedIn: true; climberType: ClimberType | null; look: ClimberLook; notices: ReviewNotice[]; gained: ChallengeView[] };
 
 export type HomeStamp = {
   routeId: string;
@@ -85,6 +87,7 @@ export type HomeRank = { rank: number; point: number; nextPoint: number | null; 
 export type HomeSummary = {
   name: string;
   climberType: ClimberType | null;
+  look: ClimberLook;
   title: string | null;
   titleBadgeKey: string | null;
   collected: number;

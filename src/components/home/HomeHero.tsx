@@ -40,7 +40,7 @@ export function HomeHero({ me }: { me: HomeMe }) {
             <div className="flex items-center gap-3">
               <AdminMenu align="right" className="rounded-full bg-white py-2 pl-4 pr-3 text-[13px] font-semibold text-[var(--primary)]" />
               <Link href="/member" aria-label="마이" className="rounded-full border-[3px] border-white">
-                <ClimberFace type={summary?.climberType ?? "female"} className="block h-9 w-9" />
+                <ClimberFace type={summary?.climberType ?? "female"} look={summary?.look} className="block h-9 w-9" />
               </Link>
             </div>
           )}
@@ -60,7 +60,7 @@ export function HomeHero({ me }: { me: HomeMe }) {
             {summary.titleBadgeKey || summary.title ? (
               <ChallengeBadge badgeKey={summary.titleBadgeKey} title={summary.title ?? ""} className="relative z-10 w-[66px] md:w-[76px]" />
             ) : (
-              <span className="relative z-10 ml-1.5"><ClimberFace type={summary.climberType ?? "female"} className="block h-14 w-14 border-[3px] border-[#f5b938]" /></span>
+              <span className="relative z-10 ml-1.5"><ClimberFace type={summary.climberType ?? "female"} look={summary.look} className="block h-14 w-14 border-[3px] border-[#f5b938]" /></span>
             )}
             <span className="-ml-9 mt-4 flex items-center gap-2 rounded-2xl border-2 border-[#f5b938] bg-[#0d5c35] py-1.5 pl-12 pr-3 text-white shadow-md md:-ml-10 md:py-2 md:pl-[52px]">
               <span>
@@ -86,6 +86,7 @@ export function HomeHero({ me }: { me: HomeMe }) {
         {me.status !== "loading" && (
           <Climber
             type={summary?.climberType}
+            look={summary?.look}
             pose="wave"
             className="absolute bottom-[29px] right-[10px] h-[257px] w-auto md:bottom-[14px] md:left-[calc(50%+40px)] md:right-auto md:h-[372px]"
           />

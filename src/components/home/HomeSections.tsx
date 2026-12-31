@@ -175,7 +175,7 @@ export function KingsCard({ month, kings, loading }: { month: string; kings: Kin
 function KingFace({ id }: { id: string | undefined }) {
   const badge = useMemberBadge(id);
   return badge?.climberType
-    ? <ClimberFace type={badge.climberType} className="h-[42px] w-[42px] md:hidden" />
+    ? <ClimberFace type={badge.climberType} look={badge.look} className="h-[42px] w-[42px] md:hidden" />
     : <span aria-hidden className="h-[42px] w-[42px] shrink-0 rounded-full bg-[var(--primary-muted)] md:hidden" />;
 }
 

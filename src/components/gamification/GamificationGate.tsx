@@ -61,7 +61,7 @@ export function GamificationGate() {
   if (!me.climberType && !alreadySkipped) {
     return (
       <ClimberPicker
-        onDone={(climberType) => setMe({ ...me, climberType })}
+        onDone={(climberType, look) => setMe({ ...me, climberType, look })}
         onCancel={() => {
           sessionStorage.setItem(SKIP_KEY, "1");
           setSkipped(true);

@@ -9,10 +9,10 @@ import { bigCount, button, card, Tag } from "@/components/ui/kit";
 import { isStacked, type SeasonRule } from "@/lib/climb-logs";
 import { formatMonthDay } from "@/lib/date";
 import { countsAsStamp, isFullClimb, logStatus, markRepeats } from "@/lib/gamification/evaluate";
-import { fetchAll, gradeOf, loadRoutes, seasonPoints } from "@/lib/gamification/server";
+import { fetchAll, getMemberBadges, gradeOf, loadRoutes, seasonPoints } from "@/lib/gamification/server";
 import { newLogHref } from "@/lib/new-log-href";
 import { WALL_TYPE_LABELS } from "@/types/database";
-import type { ClimberType, WallType } from "@/types/database";
+import type { WallType } from "@/types/database";
 import MotionReplay from "./MotionReplay";
 
 type Row = {
@@ -41,7 +41,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
   const admin = createAdminClient();
   const route = (await loadRoutes(admin)).find((r) => r.id === routeId);
   if (!route) notFound();
-  const [rows, points, { data: me }] = await Promise.all([
+  const [rows, points, badges] = await Promise.all([
     fetchAll<Row>((a, b) =>
       admin
         .from("exercise_logs")
@@ -52,7 +52,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
         .range(a, b)
     ),
     seasonPoints(admin, "indoor"),
-    admin.from("profiles").select("climber_type").eq("id", user.id).single(),
+    getMemberBadges(admin, [user.id]),
   ]);
 
   const held = (r: Row) => Math.min(r.progress_hold_count, route.hold_count);
@@ -77,7 +77,7 @@ export default async function StampDetailPage({ params }: { params: Promise<{ ro
   const visual = (
     <section className={box}>
       {done ? (
-        <MotionReplay motionKey={route.motion_key} routeName={route.name} climberType={(me?.climber_type as ClimberType | null) ?? null} />
+        <MotionReplay motionKey={route.motion_key} routeName={route.name} climberType={badges[user.id]?.climberType ?? null} look={badges[user.id]?.look} />
       ) : (
         <div className="flex flex-col items-center py-3 text-center">
           <StampBadge name={route.name} grade={gradeOf(route)} stampKey={route.stamp_key} className="w-[148px]" />

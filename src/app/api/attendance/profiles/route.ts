@@ -24,5 +24,5 @@ export async function GET(request: Request) {
   const rows = (data ?? []) as { id: string; name: string }[];
   const names = maskNames(rows.map((r) => r.name));
   const badges = await getMemberBadges(admin, rows.map((r) => r.id)).catch(() => ({} as Awaited<ReturnType<typeof getMemberBadges>>));
-  return NextResponse.json(rows.map((r, i) => ({ id: r.id, name: names[i], climberType: badges[r.id]?.climberType ?? null })));
+  return NextResponse.json(rows.map((r, i) => ({ id: r.id, name: names[i], climberType: badges[r.id]?.climberType ?? null, look: badges[r.id]?.look ?? {} })));
 }

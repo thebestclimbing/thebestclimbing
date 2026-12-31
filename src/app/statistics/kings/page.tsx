@@ -28,7 +28,7 @@ export default async function KingsPage({ searchParams }: { searchParams: Promis
     thisMonth ? getCompletersInRange(admin, getWeekStartEndKST()) : [],
   ]);
   const badges = await getMemberBadges(admin, [...new Set([...hold, ...attendance, ...clip].map((k) => k.id).concat([...monthly, ...weekly].map((c) => c.profileId)))]);
-  const withFace = (list: typeof monthly) => list.map((c) => ({ ...c, climberType: badges[c.profileId]?.climberType ?? null }));
+  const withFace = (list: typeof monthly) => list.map((c) => ({ ...c, climberType: badges[c.profileId]?.climberType ?? null, look: badges[c.profileId]?.look ?? {} }));
 
   const kings = [
     { label: "홀드왕", unit: "개", leaders: hold },
@@ -57,7 +57,7 @@ export default async function KingsPage({ searchParams }: { searchParams: Promis
                     <li key={l.id}>
                       <Link href={`/statistics/members/${l.id}`} className="flex h-[67px] items-center gap-3">
                         <span className="w-3.5 shrink-0 font-display text-[21px] text-[var(--chalk)]">{l.rank}</span>
-                        <MemberFace type={badges[l.id]?.climberType} name={l.name} />
+                        <MemberFace type={badges[l.id]?.climberType} look={badges[l.id]?.look} name={l.name} />
                         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[var(--chalk)]">{l.name}</span>
                         <span className="shrink-0 text-[15px] font-semibold text-[var(--chalk)]">{l.count.toLocaleString()}{k.unit}</span>
                       </Link>

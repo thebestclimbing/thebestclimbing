@@ -1,0 +1,17 @@
+/* 완등 모션 장면. 좌표는 390 x 616 기준이고 MotionStage가 화면 크기에 맞게 늘린다. */
+.world { position: absolute; inset: 0; }
+.world > *, .layer > *, .frame, .frame img { position: absolute; }
+.layer, .dark, .beam, .beam2, .lights { inset: 0; }
+.bg { background-size: 100% 100%; }
+.climber, .frame, .shadow, .layer > *, .climber > .prop { left: 0; top: 0; transform-origin: 0 0; }
+.climber > .prop { position: absolute; }
+.frame img, .prop img, .particle img, .particle svg { display: block; max-width: none; height: auto; }
+.shadow { width: 0; height: 0; }
+.shadow::before { content: ""; position: absolute; left: -62px; top: -11px; width: 124px; height: 22px; border-radius: 50%; background: #1d120c; }
+.ten { position: absolute; text-align: center; font: 26px/1 var(--font-climb-display), sans-serif; color: #e5383b; transform: translateY(-50%); }
+.count { position: absolute; transform: translate(-50%, -50%); font: 400 92px/1 var(--font-climb-display), sans-serif; color: #ffd23f; -webkit-text-stroke: 14px #3a241a; paint-order: stroke fill; }
+.dark { background: #060a1c; }
+.beam { background: linear-gradient(#fff8c9, #fff3a600 88%); clip-path: polygon(36% 0, 64% 0, 88% 84%, 12% 84%); }
+.beam2 { background: radial-gradient(circle at 78% 12%, #fff3b8, #ffd06a00 62%); }
+.lights i { position: absolute; top: -30px; left: 30px; width: 130px; height: 620px; transform-origin: 50% 0; background: linear-gradient(#ff7ad9aa, #ff7ad900); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.lights i + i { left: 230px; background: linear-gradient(#64e6ffaa, #64e6ff00); }

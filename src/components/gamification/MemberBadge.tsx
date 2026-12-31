@@ -22,5 +22,5 @@ export function MemberAvatar({ profileId, className, children }: {
   children: ReactNode;
 }) {
   const badge = useMemberBadge(profileId);
-  return badge?.climberType ? <ClimberFace type={badge.climberType} className={className} /> : <>{children}</>;
+  return badge?.climberType ? <ClimberFace type={badge.climberType} look={badge.look} className={className} /> : <>{children}</>;
 }

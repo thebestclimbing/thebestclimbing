@@ -41,7 +41,7 @@ export function AchievementScene({ challenge, onDone }: { challenge: ChallengeVi
           {error && <p className="text-center text-sm text-[#d63b40] md:basis-full">{error}</p>}
           {suggestion && (
             <Link href={newLogHref({ route: suggestion.id })} onClick={onDone} className="flex items-center gap-3 rounded-2xl bg-[var(--primary-muted)] px-4 py-2.5 md:hidden">
-              <Climber type={me.climberType} pose="cheer" className="h-14 w-auto" />
+              <Climber type={me.climberType} look={me.look} pose="cheer" className="h-14 w-auto" />
               <span className="min-w-0 text-left">
                 <span className="block truncate text-[15px] font-semibold text-[var(--chalk)]">다음은 {suggestion.name} 어때요?</span>
                 <span className="block text-[13px] text-[var(--chalk-muted)]">{suggestion.grade}{suggestion.point != null && ` · ${suggestion.point}점`}</span>

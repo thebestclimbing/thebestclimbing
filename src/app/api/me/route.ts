@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { dropStaleScoreTitle, syncIfStale } from "@/lib/gamification/server";
+import { dropStaleScoreTitle, loadLooks, syncIfStale } from "@/lib/gamification/server";
 import type { MeResponse, ReviewNotice } from "@/lib/gamification/types";
 
 /** GET /api/me — 접속했을 때 띄울 것들: 캐릭터 선택 여부, 완등 승인/반려 안내, 소급으로 받은 칭호 */
@@ -24,13 +24,15 @@ export async function GET() {
         .limit(100),
     ]);
     if (error || !profile) throw new Error(error?.message ?? "프로필 없음");
-    const [gained] = await Promise.all([
+    const [gained, , looks] = await Promise.all([
       syncIfStale(admin, user.id, profile.challenges_synced_at),
       dropStaleScoreTitle(admin, user.id, profile.title_score_tier),
+      loadLooks(admin, [user.id]),
     ]);
     const body: MeResponse = {
       loggedIn: true,
       climberType: profile.climber_type,
+      look: looks[user.id] ?? {},
       notices: (notices ?? []) as ReviewNotice[],
       gained,
     };

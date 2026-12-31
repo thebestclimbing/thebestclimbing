@@ -41,7 +41,7 @@ export function Comments({ target, id, comments, viewerId, loginNext, plain = fa
         <ul className={`divide-y divide-[#e3e9e5] ${plain ? "" : "mt-2"}`}>
           {comments!.map((c) => (
             <li key={c.id} className="flex gap-3 py-3">
-              <MemberFace type={c.author.climberType} name={c.author.name} size={42} />
+              <MemberFace type={c.author.climberType} look={c.author.look} name={c.author.name} size={42} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline gap-2 text-[15px] font-semibold text-[var(--chalk)]">
                   <Link href={`/statistics/members/${c.author.id}`} className="truncate">{c.author.name}</Link>

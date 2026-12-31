@@ -42,7 +42,7 @@ export default async function ChallengesPage() {
           {states.length > 0 && <p className="mt-1 hidden text-[15px] text-[#4b5a52] md:block">챌린지 {states.length}개 중 {achieved}개를 받았어요</p>}
           <Link href="/member/title" className="mt-2 inline-flex h-8 items-center rounded-xl bg-[var(--primary-muted)] px-3 text-[13px] font-semibold text-[var(--primary)] md:h-10 md:px-4 md:text-[15px]">칭호 바꾸기</Link>
         </div>
-        <Climber type={worn?.climberType} pose="wave" className="hidden h-[148px] w-auto shrink-0 md:block" />
+        <Climber type={worn?.climberType} look={worn?.look} pose="wave" className="hidden h-[148px] w-auto shrink-0 md:block" />
       </section>
       <ChallengeBoard states={states} details={details} />
       <section className={`${card} mt-5 p-[18px] md:p-7`}>

@@ -6,6 +6,7 @@ import { Climber } from "@/components/gamification/Climber";
 import { ProgressBar } from "@/components/gamification/Scene";
 import { StampBadge } from "@/components/gamification/StampBadge";
 import { bigCount, card, chip } from "@/components/ui/kit";
+import type { ClimberLook } from "@/lib/gamification/look";
 import type { ClimberType } from "@/types/database";
 
 export type StampItem = { id: string; name: string; grade: string; stampKey: string | null; point: number | null; count: number; pending: boolean };
@@ -16,7 +17,7 @@ const FILTERS = [
   { key: "todo", label: "도전 전" },
 ] as const;
 
-export default function StampBoard({ items, climberType, hint }: { items: StampItem[]; climberType: ClimberType | null; hint: string }) {
+export default function StampBoard({ items, climberType, look, hint }: { items: StampItem[]; climberType: ClimberType | null; look: ClimberLook; hint: string }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const done = items.filter((i) => i.count > 0).length;
   const shown = items.filter((i) => filter === "all" || (filter === "done") === i.count > 0);
@@ -31,7 +32,7 @@ export default function StampBoard({ items, climberType, hint }: { items: StampI
           <ProgressBar value={done} max={items.length} label="모은 스탬프" />
           <p className="mt-2.5 text-[13px] text-[#4b5a52] md:hidden">{hint}</p>
         </div>
-        <Climber type={climberType} pose="cheer" className="h-[98px] w-auto shrink-0 md:hidden" />
+        <Climber type={climberType} look={look} pose="cheer" className="h-[98px] w-auto shrink-0 md:hidden" />
       </section>
       <div className="mt-4 flex gap-2 md:hidden">
         {FILTERS.map((f) => (
