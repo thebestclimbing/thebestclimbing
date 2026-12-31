@@ -49,7 +49,7 @@ export async function loadNews(admin: Admin, type: NewsType, size: number): Prom
 // ── 이야기 ────────────────────────────────────────────
 
 export type StoryType = "all" | "text" | "photo";
-export type Author = { id: string; name: string; climberType: MemberBadge["climberType"]; title: string | null };
+export type Author = { id: string; name: string; climberType: MemberBadge["climberType"]; look: MemberBadge["look"]; title: string | null };
 export type Story = {
   id: string;
   kind: "text" | "photo";
@@ -77,7 +77,7 @@ const PHOTO = "id, caption, media, created_at, author:profiles(id, name), likes:
 const toAuthor = (raw: Named | Named[] | null, badges: Record<string, MemberBadge>): Author => {
   const a = one(raw);
   const badge = a ? badges[a.id] : undefined;
-  return { id: a?.id ?? "", name: a?.name ?? "-", climberType: badge?.climberType ?? null, title: badge?.title ?? null };
+  return { id: a?.id ?? "", name: a?.name ?? "-", climberType: badge?.climberType ?? null, look: badge?.look ?? {}, title: badge?.title ?? null };
 };
 
 function toStory(kind: Story["kind"], r: RawStory, badges: Record<string, MemberBadge>): Story {

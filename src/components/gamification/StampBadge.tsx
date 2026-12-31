@@ -2,24 +2,30 @@ import Image from "next/image";
 import { stampArt } from "@/lib/gamification/art";
 import { gradeRank } from "@/lib/gamification/evaluate";
 
-/** 물결 모양 테두리 (꼭짓점 16개) */
+/** 물결 모양 테두리 (물결 14개) */
 const SCALLOP = (() => {
   const points: string[] = [];
-  for (let i = 0; i < 96; i++) {
-    const angle = (i / 96) * Math.PI * 2;
-    const r = 46 + 3 * Math.cos(angle * 16);
+  for (let i = 0; i < 112; i++) {
+    const angle = (i / 112) * Math.PI * 2;
+    const r = 46.5 + 2.4 * Math.cos(angle * 14);
     points.push(`${(50 + r * Math.cos(angle)).toFixed(2)},${(50 + r * Math.sin(angle)).toFixed(2)}`);
   }
   return points.join(" ");
 })();
 
-function palette(grade: string): { ring: string; face: string } {
-  const rank = gradeRank(grade);
-  if (rank >= gradeRank("12a")) return { ring: "#8b5cf6", face: "#f1ebff" };
-  if (rank >= gradeRank("11a")) return { ring: "#f0653e", face: "#ffece5" };
-  if (rank >= gradeRank("10c")) return { ring: "#f5b301", face: "#fff3cf" };
-  return { ring: "#2fae6d", face: "#dff5e8" };
-}
+/** 난이도마다 다른 테두리 색. 목록보다 낮은 난이도는 첫 색을 쓴다 */
+const PALETTES = [
+  { grade: "10a", ring: "#2fb36f", face: "#dff6e8" },
+  { grade: "10b", ring: "#3a8dff", face: "#e0edff" },
+  { grade: "10c", ring: "#f5b400", face: "#fff2c9" },
+  { grade: "10d", ring: "#ff7a2f", face: "#ffe6d6" },
+  { grade: "11a", ring: "#ec3f73", face: "#ffe0ea" },
+  { grade: "11b", ring: "#8453ee", face: "#ece3ff" },
+  { grade: "11d", ring: "#3454d1", face: "#e2e8ff" },
+  { grade: "12a", ring: "#2b2340", face: "#ffe7a3" },
+];
+
+const palette = (grade: string) => PALETTES.findLast((p) => gradeRank(grade) >= gradeRank(p.grade)) ?? PALETTES[0];
 
 export function StampBadge({ name, grade, stampKey, count = 0, pending = false, className = "w-20" }: {
   name: string;

@@ -20,6 +20,7 @@ import { getRanking, isStackedSeason, loadSeasonPoints, type RankEntry } from "@
 import { scoreByRoute, totalScore } from "@/lib/season-score";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { rankHint } from "./rank-hint";
+import { cleanLook, type ClimberLook } from "./look";
 import type { ChallengeState, ChallengeView, HomeRank, HomeStamp, HomeSummary, MemberBadge } from "./types";
 
 export type Admin = ReturnType<typeof createAdminClient>;
@@ -293,11 +294,23 @@ type BadgeRow = {
 
 const BADGE_COLUMNS = "id, climber_type, title_score_tier, challenge:challenges!title_challenge_id(title, badge_key)";
 
-function toBadge(row: BadgeRow): MemberBadge {
+/**
+ * 회원들이 고른 클라이머 색. 색은 꾸밈일 뿐이라 읽지 못하면(052 마이그레이션 전 포함) 원래 색으로 보여준다.
+ */
+export async function loadLooks(admin: Admin, ids: string[]): Promise<Record<string, ClimberLook>> {
+  const { data, error } = await admin.from("profiles").select("id, climber_look").in("id", ids);
+  if (error) {
+    console.error("[climber_look]", error.message);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((row) => [row.id, cleanLook(row.climber_look)]));
+}
+
+function toBadge(row: BadgeRow, look: ClimberLook = {}): MemberBadge {
   const challenge = Array.isArray(row.challenge) ? row.challenge[0] : row.challenge;
   const title = challenge?.title ?? (row.title_score_tier != null ? SCORE_TITLES[row.title_score_tier]?.title : null);
   const badgeKey = challenge ? challenge.badge_key : row.title_score_tier != null ? `score${row.title_score_tier}` : null;
-  return { climberType: row.climber_type, title: title ?? null, badgeKey };
+  return { climberType: row.climber_type, look, title: title ?? null, badgeKey };
 }
 
 /** 이름 옆에 보여줄 캐릭터와 칭호. 다른 회원에게 공개되는 정보만 담는다. */
@@ -305,10 +318,13 @@ export async function getMemberBadges(admin: Admin, ids: string[]): Promise<Reco
   if (ids.length === 0) return {};
   // 주소가 너무 길어지지 않게 100명씩 나눠 읽는다
   const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, (i + 1) * 100));
-  const results = await Promise.all(parts.map((part) => admin.from("profiles").select(BADGE_COLUMNS).in("id", part)));
+  const [results, looks] = await Promise.all([
+    Promise.all(parts.map((part) => admin.from("profiles").select(BADGE_COLUMNS).in("id", part))),
+    Promise.all(parts.map((part) => loadLooks(admin, part))).then((list) => Object.assign({}, ...list) as Record<string, ClimberLook>),
+  ]);
   return Object.fromEntries(results.flatMap(({ data, error }) => {
     if (error) throw new Error(error.message);
-    return ((data ?? []) as unknown as BadgeRow[]).map((row) => [row.id, toBadge(row)]);
+    return ((data ?? []) as unknown as BadgeRow[]).map((row) => [row.id, toBadge(row, looks[row.id])]);
   }));
 }
 
@@ -380,6 +396,7 @@ export async function getHomeSummary(admin: Admin, profileId: string): Promise<H
   return {
     name: profile?.name ?? "",
     climberType: badge?.climberType ?? null,
+    look: badge?.look ?? {},
     title: badge?.title ?? null,
     titleBadgeKey: badge?.badgeKey ?? null,
     collected: stamps.size,

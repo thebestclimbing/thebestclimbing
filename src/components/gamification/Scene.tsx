@@ -47,7 +47,7 @@ export function Scene({ tone, label, children, footer, wide }: {
           className={`mx-auto flex h-full w-full flex-col overflow-hidden [background:var(--scene)] md:h-auto md:overflow-visible ${wide ? "md:[background:#fff]" : "md:[background:none]"} ${frame}`}
           style={{ "--scene": BACKGROUNDS[tone] } as CSSProperties}
         >
-          <div className={`relative flex min-h-0 flex-1 flex-col items-center text-center ${wide ? "overflow-hidden pt-10 md:rounded-[20px] md:pt-0" : `justify-center overflow-y-auto px-6 py-8 md:flex-none md:overflow-visible ${plain ? "md:p-0" : "md:rounded-[24px] md:bg-white md:p-[22px]"}`}`}>
+          <div className={`relative flex min-h-0 flex-1 flex-col items-center text-center ${wide ? "overflow-hidden pt-10 md:rounded-[20px] md:pt-0" : `justify-center-safe overflow-y-auto px-6 py-8 md:flex-none md:overflow-visible ${plain ? "md:p-0" : "md:rounded-[24px] md:bg-white md:p-[22px]"}`}`}>
             {children}
           </div>
           <div className={`relative flex shrink-0 flex-col gap-2.5 rounded-t-3xl bg-white px-5 pt-5 pb-[calc(1.25rem+var(--safe-area-bottom))] md:flex-row md:flex-wrap md:rounded-none md:p-0 ${wide ? "md:content-center md:*:order-none! md:*:basis-full!" : "md:bg-transparent"}`}>{footer}</div>

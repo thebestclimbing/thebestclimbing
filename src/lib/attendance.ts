@@ -1,6 +1,7 @@
 import { getTodayISOKST } from "@/lib/date";
-import { evaluateMember, syncChallenges, type Admin } from "@/lib/gamification/server";
+import { evaluateMember, loadLooks, syncChallenges, type Admin } from "@/lib/gamification/server";
 import { notifyTitles } from "@/lib/push/titles";
+import type { ClimberLook } from "@/lib/gamification/look";
 import type { ChallengeView } from "@/lib/gamification/types";
 import type { ClimberType } from "@/types/database";
 
@@ -10,6 +11,7 @@ export type AttendanceResult = {
   already: boolean;
   membershipEnd: string | null;
   climberType: ClimberType | null;
+  look: ClimberLook;
   /** 이번 달 출석 횟수 */
   monthCount: number | null;
   /** 이번 달 출석 챌린지. 없거나 이미 받았으면 null */
@@ -33,9 +35,10 @@ export async function recordAttendance(
   const already = error?.code === "23505";
   if (error && !already) return { ok: false, status: 500, error: error.message };
 
+  const look = (await loadLooks(admin, [profileId]))[profileId] ?? {};
   const result: AttendanceResult = {
     name: profile.name, already, membershipEnd: profile.membership_end ?? null,
-    climberType: (profile.climber_type ?? null) as ClimberType | null, monthCount: null, monthly: null, achievements: [],
+    climberType: (profile.climber_type ?? null) as ClimberType | null, look, monthCount: null, monthly: null, achievements: [],
   };
   // 출석은 끝났으므로 아래가 실패해도 완료로 알린다
   try {

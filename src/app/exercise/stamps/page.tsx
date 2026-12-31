@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { collectStamps, gradeRank, type ChallengeCondition } from "@/lib/gamification/evaluate";
-import { gradeOf, loadMemberLogs, loadRoutes, seasonPoints, visibleRoutes, type Admin } from "@/lib/gamification/server";
-import type { ClimberType } from "@/types/database";
+import { getMemberBadges, gradeOf, loadMemberLogs, loadRoutes, seasonPoints, visibleRoutes, type Admin } from "@/lib/gamification/server";
 import ExerciseTabs from "../ExerciseTabs";
 import StampBoard from "./StampBoard";
 
@@ -26,10 +25,10 @@ export default async function StampsPage() {
   if (!user) redirect("/login?next=/exercise/stamps");
 
   const admin = createAdminClient();
-  const [routes, points, { data: me }] = await Promise.all([
+  const [routes, points, badges] = await Promise.all([
     loadRoutes(admin),
     seasonPoints(admin, "indoor"),
-    admin.from("profiles").select("climber_type").eq("id", user.id).single(),
+    getMemberBadges(admin, [user.id]),
   ]);
   const stamps = collectStamps(await loadMemberLogs(admin, user.id, routes));
   const next = await nextStampTitle(admin, stamps.size);
@@ -54,7 +53,8 @@ export default async function StampsPage() {
       <ExerciseTabs current="stamps" />
       <StampBoard
         items={items}
-        climberType={(me?.climber_type as ClimberType | null) ?? null}
+        climberType={badges[user.id]?.climberType ?? null}
+        look={badges[user.id]?.look ?? {}}
         hint={next ? `${next.count}개를 모으면 「${next.title}」` : "코스를 완등하면 스탬프가 찍혀요"}
       />
     </div>

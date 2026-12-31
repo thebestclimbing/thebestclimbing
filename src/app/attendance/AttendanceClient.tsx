@@ -12,10 +12,11 @@ import { button, card } from "@/components/ui/kit";
 import { CLIMBER_LABELS } from "@/lib/gamification/art";
 import type { AttendanceResult } from "@/lib/attendance";
 import { newLogHref } from "@/lib/new-log-href";
+import type { ClimberLook } from "@/lib/gamification/look";
 import type { ClimberType } from "@/types/database";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "지우기", "0", "확인"];
-type Candidate = { id: string; name: string; climberType: ClimberType | null };
+type Candidate = { id: string; name: string; climberType: ClimberType | null; look: ClimberLook };
 
 const FAILED = "연결이 끊겼어요. 다시 눌러 주세요.";
 async function request<T>(url: string, init?: RequestInit): Promise<{ data: T } | { error: string }> {
@@ -137,7 +138,7 @@ export default function AttendanceClient({ self, today }: { self: boolean; today
                 <li key={p.id}>
                   <button type="button" disabled={busy} onClick={() => submit(digits, p.id)} className="flex h-[68px] w-full items-center gap-3 disabled:opacity-50">
                     {p.climberType
-                      ? <ClimberFace type={p.climberType} className="h-[42px] w-[42px]" />
+                      ? <ClimberFace type={p.climberType} look={p.look} className="h-[42px] w-[42px]" />
                       : <span aria-hidden className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[var(--primary-muted)] text-[15px] font-semibold text-[var(--primary)]">{p.name.slice(0, 1)}</span>}
                     <span className="flex-1 text-left">
                       <span className="block text-[15px] font-semibold text-[var(--chalk)]">{p.name}</span>
@@ -209,7 +210,7 @@ function Done({ result, self, today, onClose }: { result: AttendanceResult; self
     <div role="dialog" aria-modal="true" aria-label="출석 완료" className="fixed inset-0 z-[70] flex flex-col bg-[linear-gradient(#c8ecd7,#eef8f1)] md:items-center md:justify-center md:bg-[#eef8f1]">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center md:flex-none">
         <Pill>출석 완료</Pill>
-        <Climber type={result.climberType} pose="wave" className="mt-4 h-[min(298px,38vh)] w-auto" />
+        <Climber type={result.climberType} look={result.look} pose="wave" className="mt-4 h-[min(298px,38vh)] w-auto" />
         <h1 className="mt-4 font-display text-[30px] text-[var(--chalk)]">{result.already ? "오늘은 이미 출석했어요" : "출석했어요!"}</h1>
         <p className="mt-3 text-[15px] text-[#4d6b58]">
           {!self && `${result.name}님, `}{result.monthCount != null ? `이번 달 ${result.monthCount}번째 방문` : "오늘도 즐겁게 올라요"}

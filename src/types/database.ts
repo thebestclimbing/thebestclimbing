@@ -49,6 +49,7 @@ export interface Profile {
   membership_paused?: boolean; // 회원권 정지 여부
   role: UserRole;
   climber_type: ClimberType | null;
+  climber_look: Record<string, string>; // 부위별 색 (lib/gamification/look.ts)
   title_challenge_id: string | null; // 대표 칭호 (챌린지)
   title_score_tier: number | null; // 대표 칭호 (점수 칭호). 둘 중 하나만 값이 있다
   allow_tease: boolean; // 놀림 칭호 받기
